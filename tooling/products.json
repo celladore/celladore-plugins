@@ -22,6 +22,10 @@
     "tarmac": {
       "claudeSkills": "shared",
       "category": "Productivity"
+    },
+    "whet": {
+      "claudeSkills": "shared",
+      "category": "Developer Tools"
     }
   }
 }

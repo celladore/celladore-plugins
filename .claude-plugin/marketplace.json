@@ -80,6 +80,20 @@
         "application-tracking",
         "runway"
       ]
+    },
+    {
+      "name": "celladore-whet",
+      "source": "./plugins/whet/providers/claude",
+      "description": "Review code changes for correctness, security, tests, and maintainability with Whet's quality workflow.",
+      "category": "developer-tools",
+      "tags": [
+        "whet",
+        "code-review",
+        "pull-requests",
+        "code-quality",
+        "static-analysis",
+        "safe-fixes"
+      ]
     }
   ]
 }

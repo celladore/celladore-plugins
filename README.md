@@ -10,6 +10,8 @@ The repository root is the Claude Code, Codex, and Grok marketplace.
 | Sluice | `plugins/sluice/providers/claude` | `celladore/sluice-plugin` at `05990df` |
 | Docket | `plugins/docket/providers/claude` | `celladore/docket-plugin` at `357f413` |
 | Mill | `plugins/mill/providers/claude` | Mill image MCP and mark from `celladore/mill` |
+| Tarmac | `plugins/tarmac/providers/claude` | Tarmac Runway workflow from `celladore/tarmac` |
+| Whet | `plugins/whet/providers/claude` | Whet code quality workflow and icon from `celladore/whet` |
 | Tarmac | `plugins/tarmac/providers/claude` | Runway workflow and mark from `celladore/tarmac` |
 
 To submit a plugin to the Claude directory, use the repository

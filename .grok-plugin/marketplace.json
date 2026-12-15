@@ -49,6 +49,15 @@
         "type": "local",
         "path": "./plugins/tarmac/providers/grok"
       }
+    },
+    {
+      "name": "celladore-whet",
+      "description": "Review code changes with Whet's quality workflow in Grok Build.",
+      "category": "developer-tools",
+      "source": {
+        "type": "local",
+        "path": "./plugins/whet/providers/grok"
+      }
     }
   ]
 }
