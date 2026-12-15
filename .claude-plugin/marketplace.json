@@ -65,6 +65,20 @@
         "format-conversion",
         "local-images"
       ]
+    },
+    {
+      "name": "celladore-tarmac",
+      "source": "./plugins/tarmac/providers/claude",
+      "description": "Review sourced venture opportunities, organization decisions, and follow-ups with Tarmac Runway.",
+      "category": "productivity",
+      "tags": [
+        "tarmac",
+        "venture-operations",
+        "funding-opportunities",
+        "investor-research",
+        "application-tracking",
+        "runway"
+      ]
     }
   ]
 }

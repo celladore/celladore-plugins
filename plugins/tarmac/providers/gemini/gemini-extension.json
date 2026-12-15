@@ -1,0 +1,6 @@
+{
+  "name": "celladore-tarmac",
+  "version": "0.1.0",
+  "description": "Review sourced venture opportunities with Tarmac Runway in Gemini CLI.",
+  "contextFileName": "GEMINI.md"
+}
