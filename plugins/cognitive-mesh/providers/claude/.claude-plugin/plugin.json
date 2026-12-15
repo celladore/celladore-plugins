@@ -1,8 +1,8 @@
 {
   "name": "celladore-cognitive-mesh",
-  "displayName": "Celladore Cognitive Mesh Governed Run",
-  "version": "0.1.0",
-  "description": "Prepare and review one bounded Command Nexus run with policy, model, and cost evidence.",
+  "displayName": "Celladore Cognitive Mesh Agent Governance",
+  "version": "0.1.1",
+  "description": "Now: prepare and review one bounded Command Nexus run and its policy, model, and cost evidence. No live connection is included.",
   "author": {"name": "Celladore Systems", "url": "https://github.com/celladore"},
   "homepage": "https://cognitive-mesh.celladoresystems.com",
   "repository": "https://github.com/celladore/celladore-plugins",

@@ -98,7 +98,7 @@
     {
       "name": "celladore-cognitive-mesh",
       "source": "./plugins/cognitive-mesh/providers/claude",
-      "description": "Prepare and review one bounded Command Nexus run with policy, model, and cost evidence.",
+      "description": "Now: prepare and review one bounded Command Nexus run and its policy, model, and cost evidence. No live connection is included.",
       "category": "developer-tools",
       "tags": [
         "cognitive-mesh",
