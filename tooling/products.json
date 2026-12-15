@@ -12,6 +12,12 @@
     "docket": {
       "claudeSkills": "local",
       "category": "Productivity"
+    },
+    "mill": {
+      "claudeSkills": "local",
+      "claudeMcpBundle": "mill-images.mcpb",
+      "claudeMcpFiles": ["manifest.json", "pyproject.toml", "src/server.py", "core/image_converter.py"],
+      "category": "Developer Tools"
     }
   }
 }

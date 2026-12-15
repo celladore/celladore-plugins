@@ -1,0 +1,19 @@
+{
+  "manifest_version": "0.4",
+  "name": "mill-images",
+  "display_name": "Celladore Mill Images",
+  "version": "0.1.0",
+  "description": "Inspect and convert local image files with Mill.",
+  "author": {"name": "Celladore Systems"},
+  "server": {
+    "type": "uv",
+    "entry_point": "src/server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "src/server.py"]
+    }
+  },
+  "compatibility": {"platforms": ["darwin", "linux", "win32"], "runtimes": {"python": ">=3.10"}},
+  "keywords": ["mill", "images", "conversion"],
+  "license": "LicenseRef-Celladore-Proprietary"
+}

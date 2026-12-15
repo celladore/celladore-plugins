@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import struct
 import sys
+from io import BytesIO
+from zipfile import ZipFile, ZipInfo, ZIP_STORED
 
 ROOT = Path(__file__).resolve().parents[1]
 HOSTS = ("claude", "codex", "grok", "gemini")
@@ -42,6 +44,23 @@ def write_or_check(path: Path, content: bytes, check: bool, drift: list[str]):
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
+
+
+def mcp_bundle_content(source: Path, files: list[str]) -> bytes:
+    """Build a stable MCPB archive from an explicit source allowlist."""
+    output = BytesIO()
+    with ZipFile(output, "w") as archive:
+        for name in sorted(files):
+            path = source / name
+            info = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            info.compress_type = ZIP_STORED
+            info.create_system = 3
+            info.external_attr = 0o644 << 16
+            content = path.read_bytes()
+            if path.suffix in {".py", ".json", ".toml"}:
+                content = content.replace(b"\r\n", b"\n")
+            archive.writestr(info, content)
+    return output.getvalue()
 
 
 def marketplace_documents():
@@ -143,6 +162,14 @@ def main() -> int:
                 errors.append(f"missing source: {source.relative_to(ROOT)}")
                 continue
             write_or_check(target, source.read_bytes(), action == "check", drift)
+        if bundle_name := settings.get("claudeMcpBundle"):
+            source = ROOT / "plugins" / product / "common/mcpb"
+            target = ROOT / "plugins" / product / "providers/claude/servers" / bundle_name
+            files = settings.get("claudeMcpFiles", [])
+            if not files or "manifest.json" not in files or any(not (source / name).is_file() for name in files):
+                errors.append(f"{product}: MCPB source allowlist is missing files")
+            else:
+                write_or_check(target, mcp_bundle_content(source, files), action == "check", drift)
     for path, document in marketplace_documents().items():
         content = (json.dumps(document, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
         write_or_check(path, content, action == "check", drift)

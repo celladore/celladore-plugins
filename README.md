@@ -9,6 +9,7 @@ The repository root is the Claude Code, Codex, and Grok marketplace.
 | Baton | `plugins/baton/providers/claude` | `celladore/baton-plugin` at `8bdc818` |
 | Sluice | `plugins/sluice/providers/claude` | `celladore/sluice-plugin` at `05990df` |
 | Docket | `plugins/docket/providers/claude` | `celladore/docket-plugin` at `357f413` |
+| Mill | `plugins/mill/providers/claude` | Mill image MCP and mark from `celladore/mill` |
 
 To submit a plugin to the Claude directory, use the repository
 `celladore/celladore-plugins`, the product's Claude directory folder above,
@@ -26,6 +27,8 @@ distribution from this multi-product repository is a later decision.
 
 - Edit shared license, skills, commands, and icons under
   `plugins/<product>/common/`.
+- For Mill, edit the local image MCP source under `plugins/mill/common/mcpb/`;
+  the generator builds the Claude MCP bundle from that folder.
 - Edit provider-specific manifests, readmes, MCP configuration, and any
   provider-specific skills or commands under `plugins/<product>/providers/<host>/`.
 - Add a product and its Claude skill mode/category to `tooling/products.json`.

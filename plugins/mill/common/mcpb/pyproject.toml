@@ -1,0 +1,5 @@
+[project]
+name = "celladore-mill-images-mcp"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["mcp==2.3.0", "Pillow==12.3.0"]
