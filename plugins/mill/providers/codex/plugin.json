@@ -12,7 +12,7 @@
       "onboardingSkill": "./skills/mill-workflow/SKILL.md",
       "requires_local_executor": true,
       "interface": {
-        "displayName": "Celladore Mill",
+        "displayName": "Celladore Mill Image Converter",
         "shortDescription": "Convert local images",
         "longDescription": "Inspect and convert local image files with an available authorized Mill image tool. This package contains no automatic MCP connection or credential.",
         "privacyPolicyURL": "https://celladoresystems.com/plugins/privacy",
