@@ -5,7 +5,7 @@
       "category": "Productivity"
     },
     "sluice": {
-      "claudeSkills": "shared",
+      "claudeSkills": "local",
       "category": "Developer Tools"
     },
     "docket": {

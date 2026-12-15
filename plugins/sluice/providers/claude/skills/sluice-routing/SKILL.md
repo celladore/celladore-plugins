@@ -1,11 +1,12 @@
 ---
 name: sluice-routing
-description: Use when inspecting Sluice's effective routes or a local sample routing decision without sending a model request.
+description: Use when interpreting a Sluice route table or sample routing decision supplied by the user.
 ---
 
-# Inspect Sluice routing
+# Review Sluice routing
 
-1. Read the selected client profile and run `sluice routes --json` to see effective local routes. State which profile was used.
-2. For a sample decision, use the CLI's documented `routes` options. Label the result as local policy evaluation; it is not proof of a provider response or production traffic.
-3. Run `sluice doctor --json` if the user also asks whether the configured gateway is reachable. Keep route inspection and gateway health as separate findings.
-4. Do not call `/v1/responses` or another model endpoint merely to validate this skill. Production changes and model traffic require their own authorized workflow.
+1. Ask for the selected client profile and the route table or sample decision to review. Have the user redact credentials and private endpoints before sharing them.
+2. Trace the reported decision through matching rules, priority, fallback, and selected provider. State which profile and evidence were used.
+3. Label a sample decision as a local policy result. It does not prove a provider response or production traffic.
+4. If the user also supplies a gateway health report, explain it separately from route selection.
+5. Do not send a model request or change production routing to validate this skill.

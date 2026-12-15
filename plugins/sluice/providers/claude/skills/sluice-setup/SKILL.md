@@ -1,12 +1,13 @@
 ---
 name: sluice-setup
-description: Use when setting up the Celladore Sluice CLI or checking whether a Sluice client profile can reach its configured gateway.
+description: Use when reviewing a Sluice client profile or gateway health report supplied by the user.
 ---
 
-# Set up Celladore Sluice
+# Review a Sluice setup
 
-1. Check that Node.js satisfies the CLI's documented engine requirement and that `sluice --version` works. If the CLI is absent, tell the user that they can install the published CLI with `npm install -g @celladore/sluice`, then check `sluice --version` again. Do not download or run a package as part of this skill.
-2. Ask which existing Sluice client profile to inspect. Run `sluice doctor --json` in that profile's directory and report the specific check, error code, and remediation. Never print a key or token.
-3. If the user wants a new profile, explain what `sluice init` or `sluice onboard` will write and where. Run it only after they choose the target directory and public gateway details.
-4. `sluice login` currently validates the browser session but does not persist a token. Do not describe a successful login as a durable signed-in CLI session.
-5. This plugin contains skills for the published CLI. It does not configure an MCP server or grant gateway access.
+1. Ask the user for the client profile or health report they want reviewed. Have them redact credentials before sharing it.
+2. Identify the selected profile, gateway address, route policy, and each reported health check. State which details are observed and which are still unknown.
+3. Explain any reported failure using the check name and error code. Separate a valid local configuration from proof that the gateway is reachable.
+4. If the user is planning a new profile, explain the decisions they need to make about its location, gateway, and routing policy. Refer them to Sluice's product documentation for setup instructions.
+5. A successful browser sign-in check does not establish a durable signed-in client session. Do not claim that it does.
+6. This plugin reviews user-supplied information; it does not connect to the gateway or change its configuration.
