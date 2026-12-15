@@ -12,6 +12,11 @@
     "docket": {
       "claudeSkills": "local",
       "category": "Productivity"
+    },
+    "mill": {
+      "claudeSkills": "local",
+      "claudeMcpBundle": "mill-images.mcpb",
+      "category": "Developer Tools"
     }
   }
 }

@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import struct
 import sys
+from io import BytesIO
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 HOSTS = ("claude", "codex", "grok", "gemini")
@@ -42,6 +44,20 @@ def write_or_check(path: Path, content: bytes, check: bool, drift: list[str]):
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
+
+
+def mcp_bundle_content(source: Path) -> bytes:
+    """Build a stable MCPB archive from tracked bundle sources."""
+    output = BytesIO()
+    with ZipFile(output, "w") as archive:
+        for path in sorted(p for p in source.rglob("*") if p.is_file()):
+            if "__pycache__" in path.parts or path.suffix == ".pyc":
+                continue
+            info = ZipInfo(path.relative_to(source).as_posix(), (1980, 1, 1, 0, 0, 0))
+            info.compress_type = ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, path.read_bytes())
+    return output.getvalue()
 
 
 def marketplace_documents():
@@ -143,6 +159,13 @@ def main() -> int:
                 errors.append(f"missing source: {source.relative_to(ROOT)}")
                 continue
             write_or_check(target, source.read_bytes(), action == "check", drift)
+        if bundle_name := settings.get("claudeMcpBundle"):
+            source = ROOT / "plugins" / product / "common/mcpb"
+            target = ROOT / "plugins" / product / "providers/claude/servers" / bundle_name
+            if not (source / "manifest.json").is_file():
+                errors.append(f"{product}: MCPB manifest missing")
+            else:
+                write_or_check(target, mcp_bundle_content(source), action == "check", drift)
     for path, document in marketplace_documents().items():
         content = (json.dumps(document, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
         write_or_check(path, content, action == "check", drift)

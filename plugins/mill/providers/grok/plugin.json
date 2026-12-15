@@ -1,0 +1,5 @@
+{
+  "name": "celladore-mill",
+  "version": "0.1.0",
+  "description": "Inspect and convert local images with available Mill tools in Grok Build."
+}

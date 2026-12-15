@@ -31,6 +31,15 @@
         "type": "local",
         "path": "./plugins/docket/providers/grok"
       }
+    },
+    {
+      "name": "celladore-mill",
+      "description": "Inspect and convert local images with available Mill tools in Grok Build.",
+      "category": "developer-tools",
+      "source": {
+        "type": "local",
+        "path": "./plugins/mill/providers/grok"
+      }
     }
   ]
 }
