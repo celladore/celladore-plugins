@@ -154,11 +154,12 @@ class ImageConverter:
     def _compress_to_size(self, input_path: Path, output_path: Path, target_kb: int) -> str:
         """Compress image to specific file size."""
         with Image.open(input_path) as img:
-            if img.mode in ('RGBA', 'P'):
+            if img.mode not in ('RGB', 'L'):
                 img = img.convert('RGB')
 
             # Binary search for optimal quality
             min_quality, max_quality = 10, 95
+            found = False
 
             while min_quality <= max_quality:
                 quality = (min_quality + max_quality) // 2
@@ -172,11 +173,15 @@ class ImageConverter:
                 if file_size_kb <= target_kb:
                     # Size is acceptable, try higher quality
                     temp_path.replace(output_path)
+                    found = True
                     min_quality = quality + 1
                 else:
                     # Size too large, reduce quality
                     temp_path.unlink()
                     max_quality = quality - 1
+
+            if not found:
+                raise ValueError(f"No JPEG quality meets the {target_kb} KB target")
 
         return str(output_path)
 
