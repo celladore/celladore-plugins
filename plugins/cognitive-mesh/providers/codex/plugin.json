@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "celladore-cognitive-mesh",
-  "version": "0.1.0",
-  "description": "Prepare and review bounded Cognitive Mesh Command Nexus run evidence.",
+  "version": "0.1.1",
+  "description": "Now: prepare and review one bounded Cognitive Mesh Command Nexus run and its evidence.",
   "author": {"name": "Celladore Systems", "url": "https://github.com/celladore"},
   "homepage": "https://cognitive-mesh.celladoresystems.com",
   "repository": "https://github.com/celladore/celladore-plugins",
@@ -12,9 +12,9 @@
       "onboardingSkill": "./skills/governed-run/SKILL.md",
       "requires_local_executor": false,
       "interface": {
-        "displayName": "Celladore Cognitive Mesh Governed Run",
+        "displayName": "Celladore Cognitive Mesh Agent Governance",
         "shortDescription": "Review governed AI runs",
-        "longDescription": "Prepare or review one bounded Command Nexus run. Check policy outcome, model route, token use, and cost evidence. No automatic Cognitive Mesh connection is included.",
+        "longDescription": "Now: prepare or review one bounded Command Nexus run, checking policy, model, token, and cost evidence. No automatic Cognitive Mesh connection is included.",
         "privacyPolicyURL": "https://celladoresystems.com/plugins/privacy",
         "logo": "./icon.png",
         "developerName": "Celladore Systems",
