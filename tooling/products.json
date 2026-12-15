@@ -26,6 +26,10 @@
     "whet": {
       "claudeSkills": "shared",
       "category": "Developer Tools"
+    },
+    "cognitive-mesh": {
+      "claudeSkills": "shared",
+      "category": "Developer Tools"
     }
   }
 }

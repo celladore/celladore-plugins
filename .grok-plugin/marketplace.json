@@ -58,6 +58,15 @@
         "type": "local",
         "path": "./plugins/whet/providers/grok"
       }
+    },
+    {
+      "name": "celladore-cognitive-mesh",
+      "description": "Prepare and review bounded Cognitive Mesh Command Nexus run evidence in Grok Build.",
+      "category": "developer-tools",
+      "source": {
+        "type": "local",
+        "path": "./plugins/cognitive-mesh/providers/grok"
+      }
     }
   ]
 }
