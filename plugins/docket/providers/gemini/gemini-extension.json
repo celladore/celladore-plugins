@@ -1,6 +1,6 @@
 {
   "name": "celladore-docket",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Review authorized Celladore Docket cost and model usage evidence in Gemini CLI.",
   "contextFileName": "GEMINI.md"
 }
