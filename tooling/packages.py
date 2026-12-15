@@ -6,7 +6,7 @@ from pathlib import Path
 import struct
 import sys
 from io import BytesIO
-from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_STORED
 
 ROOT = Path(__file__).resolve().parents[1]
 HOSTS = ("claude", "codex", "grok", "gemini")
@@ -54,7 +54,8 @@ def mcp_bundle_content(source: Path) -> bytes:
             if "__pycache__" in path.parts or path.suffix == ".pyc":
                 continue
             info = ZipInfo(path.relative_to(source).as_posix(), (1980, 1, 1, 0, 0, 0))
-            info.compress_type = ZIP_DEFLATED
+            info.compress_type = ZIP_STORED
+            info.create_system = 3
             info.external_attr = 0o644 << 16
             content = path.read_bytes()
             if path.suffix in {".py", ".json", ".toml"}:
