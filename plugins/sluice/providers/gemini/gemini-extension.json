@@ -1,6 +1,6 @@
 {
   "name": "celladore-sluice",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Inspect Sluice CLI profiles, gateway health, and local routing decisions in Gemini CLI.",
   "contextFileName": "GEMINI.md"
 }

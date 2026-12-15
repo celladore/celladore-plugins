@@ -1,5 +1,5 @@
 {
   "name": "celladore-sluice",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Inspect Sluice profiles and local routing decisions with its published CLI."
 }
