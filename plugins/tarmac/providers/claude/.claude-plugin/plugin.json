@@ -1,0 +1,16 @@
+{
+  "name": "celladore-tarmac",
+  "displayName": "Celladore Tarmac Venture Operations",
+  "version": "0.1.0",
+  "description": "Review sourced venture opportunities, organization decisions, and follow-ups with Tarmac Runway.",
+  "author": {"name": "Celladore Systems", "url": "https://github.com/celladore"},
+  "homepage": "https://tarmac.celladoresystems.com",
+  "repository": "https://github.com/celladore/celladore-plugins",
+  "privacyPolicyUrl": "https://celladoresystems.com/plugins/privacy",
+  "documentationUrl": "https://github.com/celladore/celladore-plugins/tree/main/plugins/tarmac/providers/claude#readme",
+  "supportUrl": "https://celladoresystems.com/plugins/support",
+  "termsOfServiceUrl": "https://celladoresystems.com/plugins/terms",
+  "keywords": ["tarmac", "venture-operations", "funding-opportunities", "investor-research", "application-tracking", "runway"],
+  "icon": "./.claude-plugin/icon.png",
+  "license": "LicenseRef-Celladore-Proprietary"
+}

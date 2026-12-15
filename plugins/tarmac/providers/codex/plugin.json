@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "celladore-tarmac",
+  "version": "0.1.0",
+  "description": "Review sourced funding and investor opportunities with Tarmac Runway.",
+  "author": {"name": "Celladore Systems", "url": "https://github.com/celladore"},
+  "homepage": "https://tarmac.celladoresystems.com",
+  "repository": "https://github.com/celladore/celladore-plugins",
+  "keywords": ["tarmac", "venture-operations", "funding-opportunities", "investor-research", "application-tracking"],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/tarmac-runway/SKILL.md",
+      "requires_local_executor": false,
+      "interface": {
+        "displayName": "Celladore Tarmac Venture Operations",
+        "shortDescription": "Review venture opportunities",
+        "longDescription": "Review sourced funding and investor opportunities, organization decisions, and follow-ups. This package contains no automatic Tarmac connection or credential.",
+        "privacyPolicyURL": "https://celladoresystems.com/plugins/privacy",
+        "logo": "./icon.png",
+        "developerName": "Celladore Systems",
+        "category": "Productivity",
+        "capabilities": ["Assess sourced opportunities", "Plan organization decisions and follow-ups"],
+        "websiteURL": "https://tarmac.celladoresystems.com",
+        "supportURL": "https://celladoresystems.com/plugins/support",
+        "termsOfServiceURL": "https://celladoresystems.com/plugins/terms",
+        "composerIcon": "./icon.png"
+      }
+    }
+  }
+}
