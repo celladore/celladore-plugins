@@ -1,7 +1,7 @@
 {
   "name": "celladore-docket",
-  "displayName": "Celladore Docket Cost Evidence",
-  "version": "0.2.5",
+  "displayName": "Celladore Docket",
+  "version": "0.2.6",
   "description": "Review Docket cost and usage evidence supplied by the user.",
   "author": {
     "name": "Celladore Systems",
