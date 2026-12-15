@@ -3,7 +3,7 @@ description: Show the next startable Baton task for a project, without claiming 
 argument-hint: "[project name or id]"
 ---
 
-# /baton:next
+# /celladore-baton-taskgraph:next
 
 Find the next task worth starting in Baton. This is read-only: it never claims, moves or edits a task.
 

@@ -3,15 +3,15 @@ description: Reconcile one Baton ticket and leave a clean handoff, without chang
 argument-hint: "[ticket-id]"
 ---
 
-# /baton:reconcile-next — Reconcile one Baton ticket (repository read-only mode)
+# /celladore-baton-taskgraph:reconcile-next — Reconcile one Baton ticket (repository read-only mode)
 
 Use this command to reconcile one Baton ticket and produce a clean handoff state. Repository files remain read-only; authorized Baton ticket-field updates and an agent message are part of this workflow.
 
 ## Usage
 
 ```
-/baton:reconcile-next
-/baton:reconcile-next <ticket-id>
+/celladore-baton-taskgraph:reconcile-next
+/celladore-baton-taskgraph:reconcile-next <ticket-id>
 ```
 
 ## Required behavior

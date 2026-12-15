@@ -27,7 +27,7 @@ distribution from this multi-product repository is a later decision.
 - Edit shared license, skills, commands, and icons under
   `plugins/<product>/common/`.
 - Edit provider-specific manifests, readmes, MCP configuration, and any
-  provider-specific skills under `plugins/<product>/providers/<host>/`.
+  provider-specific skills or commands under `plugins/<product>/providers/<host>/`.
 - Add a product and its Claude skill mode/category to `tooling/products.json`.
 - Run `python tooling/packages.py build` to regenerate shared copies and
   root marketplaces. Commit those generated files with the source change.

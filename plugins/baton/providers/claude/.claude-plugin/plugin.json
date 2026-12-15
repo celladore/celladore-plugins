@@ -1,7 +1,7 @@
 {
-  "name": "baton",
-  "displayName": "Celladore Baton",
-  "version": "0.2.6",
+  "name": "celladore-baton-taskgraph",
+  "displayName": "Celladore Baton Task Graph",
+  "version": "0.2.7",
   "description": "Connect Claude to Baton's authorized task graph and use evidence-backed task workflows.",
   "author": {
     "name": "Celladore Systems",
