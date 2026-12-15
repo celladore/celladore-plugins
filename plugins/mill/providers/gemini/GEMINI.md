@@ -1,3 +1,3 @@
-# Celladore Mill in Gemini CLI
+# Celladore Mill Format Converter in Gemini CLI
 
-Use the Mill image workflow skill when inspecting or converting local images. Confirm tool availability and verify the actual output. This extension contains no MCP connection or credential.
+Use the Mill format conversion skill for supported documents, images, and media. Confirm tool availability and verify the actual output. This extension contains no MCP connection or credential.
