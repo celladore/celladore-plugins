@@ -83,8 +83,15 @@ class ImageConverter:
             if preserved_exif:
                 preserved_exif[274] = 1
 
+            if strip_metadata:
+                # Palette transparency lives in info; materialize it before
+                # clearing inherited EXIF, ICC, and other ancillary fields.
+                if img.mode == 'P' and 'transparency' in img.info:
+                    img = img.convert('RGBA')
+                img.info.clear()
+
             # Convert to RGB if saving as JPEG
-            if format_name == 'JPEG' and img.mode in ('RGBA', 'P'):
+            if format_name == 'JPEG' and img.mode in ('RGBA', 'P', 'LA'):
                 img = img.convert('RGB')
 
             # Resize if max_size specified
