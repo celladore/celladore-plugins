@@ -1,8 +1,8 @@
-# Celladore Baton for Claude
+# Celladore Baton Task Graph for Claude
 
 This package connects Claude Code to the hosted Baton MCP server and provides task workflow skills and commands. Each user signs in through Mystira Identity; task visibility and writes depend on that user's Baton grants. The package contains no credential.
 
-Install through the Claude directory when published, or add the `celladore/celladore-plugins` marketplace and install the Baton package. The Claude native OAuth client must be enabled before sign-in can succeed; installation alone is not authentication.
+Install through the Claude directory when published, or add the `celladore/celladore-plugins` marketplace and install the Baton Task Graph package. The Claude native OAuth client must be enabled before sign-in can succeed; installation alone is not authentication.
 
 MCP endpoint: https://mcp.baton.celladoresystems.com/mcp
 

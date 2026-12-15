@@ -31,7 +31,8 @@ def mappings(product: str, settings: dict):
                 yield skill, base / "providers" / host / "skills" / skill.parent.name / "SKILL.md"
     for command in sorted((common / "commands").glob("*.md")):
         for host in HOSTS[:3]:
-            yield command, base / "providers" / host / "commands" / command.name
+            if host != "claude" or settings.get("claudeCommands", "shared") == "shared":
+                yield command, base / "providers" / host / "commands" / command.name
 
 
 def write_or_check(path: Path, content: bytes, check: bool, drift: list[str]):
@@ -123,6 +124,8 @@ def validate_product(product: str, settings: dict, errors: list[str]):
         errors.append(f"{product}: unexpected Claude images/fonts: {extra_images}")
     if settings["claudeSkills"] == "local" and not list((claude / "skills").glob("*/SKILL.md")):
         errors.append(f"{product}: local Claude skills are missing")
+    if settings.get("claudeCommands") == "local" and not list((claude / "commands").glob("*.md")):
+        errors.append(f"{product}: local Claude commands are missing")
 
 
 def main() -> int:

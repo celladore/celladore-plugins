@@ -2,6 +2,7 @@
   "products": {
     "baton": {
       "claudeSkills": "shared",
+      "claudeCommands": "local",
       "category": "Productivity"
     },
     "sluice": {

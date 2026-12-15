@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "baton",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Connect to Baton tasks and use evidence-backed task workflows.",
   "author": {
     "name": "Celladore Systems",

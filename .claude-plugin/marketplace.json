@@ -7,7 +7,7 @@
   "description": "Celladore product plugins for Claude Code.",
   "plugins": [
     {
-      "name": "baton",
+      "name": "celladore-baton-taskgraph",
       "source": "./plugins/baton/providers/claude",
       "description": "Connect Claude to Baton's authorized task graph and use evidence-backed task workflows.",
       "category": "productivity",
