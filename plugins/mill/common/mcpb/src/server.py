@@ -213,6 +213,7 @@ def convert_image(
             )
 
     try:
+        original_format = _converter.get_image_info(src)["format"].lower()
         result_path = _converter.convert_image(
             src,
             output_path=dest,
@@ -228,7 +229,7 @@ def convert_image(
     logger.info("Converted %s -> %s (%s)", src, result_path, fmt)
     return {
         "output_path": str(result_path),
-        "original_format": src.suffix.lstrip(".").lower(),
+        "original_format": original_format,
         "target_format": fmt,
         "width": info["width"],
         "height": info["height"],
