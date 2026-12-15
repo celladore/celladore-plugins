@@ -1,0 +1,25 @@
+{
+  "name": "baton",
+  "displayName": "Celladore Baton",
+  "version": "0.2.5",
+  "description": "Connect Claude to Baton's authorized task graph and use evidence-backed task workflows.",
+  "author": {
+    "name": "Celladore Systems",
+    "url": "https://github.com/celladore"
+  },
+  "homepage": "https://baton.celladoresystems.com",
+  "repository": "https://github.com/celladore/celladore-plugins",
+  "privacyPolicyUrl": "https://celladoresystems.com/plugins/privacy",
+  "supportUrl": "https://celladoresystems.com/plugins/support",
+  "documentationUrl": "https://github.com/celladore/celladore-plugins/tree/main/plugins/baton/providers/claude",
+  "termsOfServiceUrl": "https://celladoresystems.com/plugins/terms",
+  "keywords": [
+    "baton",
+    "tasks",
+    "kanban",
+    "mcp",
+    "agents"
+  ],
+  "license": "LicenseRef-Celladore-Proprietary",
+  "icon": "./.claude-plugin/icon.png"
+}

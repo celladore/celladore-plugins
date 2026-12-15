@@ -1,0 +1,16 @@
+{
+  "products": {
+    "baton": {
+      "claudeSkills": "shared",
+      "category": "Productivity"
+    },
+    "sluice": {
+      "claudeSkills": "shared",
+      "category": "Developer Tools"
+    },
+    "docket": {
+      "claudeSkills": "local",
+      "category": "Productivity"
+    }
+  }
+}

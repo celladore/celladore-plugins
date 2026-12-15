@@ -1,0 +1,24 @@
+{
+  "name": "celladore-sluice",
+  "displayName": "Celladore Sluice",
+  "version": "0.2.4",
+  "description": "Review Sluice gateway profiles and interpret routing decisions supplied by the user.",
+  "author": {
+    "name": "Celladore Systems",
+    "url": "https://github.com/celladore"
+  },
+  "homepage": "https://sluice.celladoresystems.com/",
+  "repository": "https://github.com/celladore/celladore-plugins",
+  "privacyPolicyUrl": "https://celladoresystems.com/plugins/privacy",
+  "keywords": [
+    "sluice",
+    "ai-gateway",
+    "routing",
+    "policy"
+  ],
+  "documentationUrl": "https://github.com/celladore/celladore-plugins/tree/main/plugins/sluice/providers/claude#readme",
+  "supportUrl": "https://celladoresystems.com/plugins/support",
+  "termsOfServiceUrl": "https://celladoresystems.com/plugins/terms",
+  "icon": "./.claude-plugin/icon.png",
+  "license": "LicenseRef-Celladore-Proprietary"
+}

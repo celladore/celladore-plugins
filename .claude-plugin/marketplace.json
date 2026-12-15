@@ -1,0 +1,47 @@
+{
+  "name": "celladore",
+  "owner": {
+    "name": "Celladore Systems",
+    "url": "https://github.com/celladore"
+  },
+  "description": "Celladore product plugins for Claude Code.",
+  "plugins": [
+    {
+      "name": "baton",
+      "source": "./plugins/baton/providers/claude",
+      "description": "Connect Claude to Baton's authorized task graph and use evidence-backed task workflows.",
+      "category": "productivity",
+      "tags": [
+        "baton",
+        "tasks",
+        "kanban",
+        "mcp",
+        "agents"
+      ]
+    },
+    {
+      "name": "celladore-sluice",
+      "source": "./plugins/sluice/providers/claude",
+      "description": "Review Sluice gateway profiles and interpret routing decisions supplied by the user.",
+      "category": "developer-tools",
+      "tags": [
+        "sluice",
+        "ai-gateway",
+        "routing",
+        "policy"
+      ]
+    },
+    {
+      "name": "celladore-docket",
+      "source": "./plugins/docket/providers/claude",
+      "description": "Review Docket cost and usage evidence supplied by the user.",
+      "category": "productivity",
+      "tags": [
+        "docket",
+        "finops",
+        "cost",
+        "usage"
+      ]
+    }
+  ]
+}

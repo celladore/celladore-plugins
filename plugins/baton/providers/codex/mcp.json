@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "baton": {
+      "type": "streamable-http",
+      "url": "https://mcp.baton.celladoresystems.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://identity.mystira.app/connect/authorize",
+            "tokenUrl": "https://identity.mystira.app/connect/token",
+            "client": {
+              "mode": "provided",
+              "clientId": "celladore-baton-openai-mcp"
+            },
+            "resource": "https://mcp.baton.celladoresystems.com/mcp",
+            "baseScopes": ["openid", "profile", "email", "offline_access", "baton.tasks.read"]
+          }
+        }
+      }
+    }
+  }
+}

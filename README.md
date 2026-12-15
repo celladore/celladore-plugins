@@ -1,0 +1,40 @@
+# Celladore plugins
+
+This is the canonical source for Celladore's agent plugins. Each product has a
+self-contained package for each supported host under `plugins/<product>/providers/`.
+The repository root is the Claude Code, Codex, and Grok marketplace.
+
+| Product | Claude directory folder | Imported from |
+| --- | --- | --- |
+| Baton | `plugins/baton/providers/claude` | `celladore/baton-plugin` at `8bdc818` |
+| Sluice | `plugins/sluice/providers/claude` | `celladore/sluice-plugin` at `05990df` |
+| Docket | `plugins/docket/providers/claude` | `celladore/docket-plugin` at `357f413` |
+
+To submit a plugin to the Claude directory, use the repository
+`celladore/celladore-plugins`, the product's Claude directory folder above,
+and the default branch. Each product folder is an independent directory
+submission. The `icon` field in each Claude manifest points to a square PNG
+inside that folder.
+
+The root `.agents/plugins/marketplace.json` lists the Codex packages. The
+root `.claude-plugin/marketplace.json` lists the Claude Code packages.
+The root `.grok-plugin/marketplace.json` lists the Grok packages.
+Gemini package files are retained from the existing repos, but Gemini
+distribution from this multi-product repository is a later decision.
+
+## Editing
+
+- Edit shared license, skills, commands, and icons under
+  `plugins/<product>/common/`.
+- Edit provider-specific manifests, readmes, MCP configuration, and any
+  provider-specific skills under `plugins/<product>/providers/<host>/`.
+- Add a product and its Claude skill mode/category to `tooling/products.json`.
+- Run `python tooling/packages.py build` to regenerate shared copies and
+  root marketplaces. Commit those generated files with the source change.
+- Run `python tooling/packages.py check` and
+  `claude plugin validate ./plugins/<product>/providers/claude` before
+  opening a PR.
+
+The three former product plugin repositories remain available while existing
+directory submissions are resolved. Make new source changes here so the
+package maps and host metadata do not diverge.

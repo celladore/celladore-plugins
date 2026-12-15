@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "celladore-docket",
+  "version": "0.2.3",
+  "description": "Inspect evidence-backed Celladore Docket cost and usage data.",
+  "author": {
+    "name": "Celladore Systems",
+    "url": "https://github.com/celladore"
+  },
+  "homepage": "https://docket.celladoresystems.com",
+  "repository": "https://github.com/celladore/celladore-plugins",
+  "keywords": [
+    "docket",
+    "finops",
+    "cost",
+    "usage"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/docket-setup/SKILL.md",
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Celladore Docket",
+        "shortDescription": "Inspect cost and usage",
+        "longDescription": "Review Docket cost and model usage evidence with an authorized CLI or separately connected read-only MCP. Browser sign-in does not authorize CLI or MCP calls; this package contains no shared secret.",
+        "privacyPolicyURL": "https://celladoresystems.com/plugins/privacy",
+        "logo": "./icon.png",
+        "developerName": "Celladore Systems",
+        "category": "Productivity",
+        "capabilities": [
+          "Review authorized cost evidence",
+          "Inspect model usage events"
+        ],
+        "websiteURL": "https://docket.celladoresystems.com",
+        "supportURL": "https://celladoresystems.com/plugins/support",
+        "termsOfServiceURL": "https://celladoresystems.com/plugins/terms",
+        "composerIcon": "./icon.png"
+      }
+    }
+  }
+}

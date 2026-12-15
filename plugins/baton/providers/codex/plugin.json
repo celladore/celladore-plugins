@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "baton",
+  "version": "0.2.5",
+  "description": "Connect to Baton tasks and use evidence-backed task workflows.",
+  "author": {
+    "name": "Celladore Systems",
+    "url": "https://github.com/celladore"
+  },
+  "homepage": "https://baton.celladoresystems.com",
+  "repository": "https://github.com/celladore/celladore-plugins",
+  "keywords": [
+    "baton",
+    "tasks",
+    "kanban",
+    "mcp",
+    "agents"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/baton-setup/SKILL.md",
+      "interface": {
+        "displayName": "Baton",
+        "shortDescription": "Work with the shared task graph",
+        "longDescription": "Find authorized Baton tasks and prepare evidence-backed handoffs. The hosted OpenAI connection is read-only until separately reviewed write access is available.",
+        "privacyPolicyURL": "https://celladoresystems.com/plugins/privacy",
+        "logo": "./icon.svg",
+        "developerName": "Celladore Systems",
+        "category": "Productivity",
+        "capabilities": [
+          "Find authorized tasks",
+          "Review task evidence and handoffs"
+        ],
+        "websiteURL": "https://baton.celladoresystems.com",
+        "supportURL": "https://celladoresystems.com/plugins/support",
+        "termsOfServiceURL": "https://celladoresystems.com/plugins/terms",
+        "composerIcon": "./icon.svg"
+      }
+    }
+  }
+}

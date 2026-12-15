@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "baton": {
+      "type": "http",
+      "url": "https://mcp.baton.celladoresystems.com/mcp",
+      "oauth": {
+        "clientId": "celladore-claude-code",
+        "callbackPort": 32403,
+        "scopes": "baton.tasks.read baton.tasks.create baton.tasks.write"
+      }
+    }
+  }
+}

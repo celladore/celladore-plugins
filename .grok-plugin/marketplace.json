@@ -1,0 +1,36 @@
+{
+  "name": "celladore",
+  "description": "Celladore product plugins for Grok Build.",
+  "owner": {
+    "name": "Celladore Systems"
+  },
+  "plugins": [
+    {
+      "name": "baton",
+      "description": "Review authorized Baton tasks and evidence-backed handoffs in Grok Build.",
+      "category": "productivity",
+      "source": {
+        "type": "local",
+        "path": "./plugins/baton/providers/grok"
+      }
+    },
+    {
+      "name": "celladore-sluice",
+      "description": "Inspect Sluice profiles and local routing decisions with its published CLI.",
+      "category": "developer-tools",
+      "source": {
+        "type": "local",
+        "path": "./plugins/sluice/providers/grok"
+      }
+    },
+    {
+      "name": "celladore-docket",
+      "description": "Review authorized Docket cost and model usage evidence in Grok Build.",
+      "category": "productivity",
+      "source": {
+        "type": "local",
+        "path": "./plugins/docket/providers/grok"
+      }
+    }
+  ]
+}

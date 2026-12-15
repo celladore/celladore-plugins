@@ -1,0 +1,64 @@
+---
+description: Reconcile one Baton ticket and leave a clean handoff, without changing code
+argument-hint: "[ticket-id]"
+---
+
+# /baton:reconcile-next — Reconcile one Baton ticket (repository read-only mode)
+
+Use this command to reconcile one Baton ticket and produce a clean handoff state. Repository files remain read-only; authorized Baton ticket-field updates and an agent message are part of this workflow.
+
+## Usage
+
+```
+/baton:reconcile-next
+/baton:reconcile-next <ticket-id>
+```
+
+## Required behavior
+
+1. Do not implement code, touch infrastructure, or modify project source.
+2. Process exactly one ticket per session unless the user explicitly asks to continue.
+3. Confirm the ticket project and repository scope from its metadata before reviewing it.
+
+## Reconciliation flow
+
+### 1) Select the next ticket
+
+1. Run `task_check` for open work in the project implied by the current repository or user request. If the project is unclear, ask which project to reconcile.
+2. If a ticket ID is provided, run `get_task` for that ID and skip discovery.
+3. Pick the single highest-priority candidate and do not switch tickets until this one is closed out of this session.
+
+### 2) Recheck session scope and project
+
+1. Verify ticket metadata identifies the intended project and repository scope.
+2. Verify title/context indicates no edits outside the declared scope.
+3. If the scope conflicts with the current request or cannot be established, stop and return a drift note.
+
+### 3) Reconciliation-only review
+
+1. Review only reconciliation evidence and ticket fields.
+2. Do not change code, configs, tests, docs, or branch state.
+3. If existing fields still match evidence, write:
+   - `reconciled; declared scope confirmed`
+   - `no field changes needed`
+4. If scope is now clear but execution gaps remain, log a minimal implementation framing:
+   - one explicit next task
+   - exact files/slots/locations to change
+   - acceptance criterion for handoff
+5. If drift is newly discovered, update only:
+   - ticket status needed for it to remain actionable
+   - minimal field set required to represent that drift (`status`, `controlledBy` if blocked, plus owner notes)
+
+### 4) Log and close the reconciliation cycle
+
+1. Use `log_agent_message` with an explicit reconciliation summary and evidence references.
+2. Include the exact phrase in the summary:
+   - `ready for handoff to implementation later`
+3. End with a crisp one-ticket conclusion.
+
+## Exit condition for this command
+
+- One-ticket reconciliation summary logged on the ticket.
+- Explicit project/repository note: scope confirmed or re-framed for next action.
+- No implementation done in this run.
+- Ready-to-dispatch implementation note present: `ready for handoff to implementation later`.

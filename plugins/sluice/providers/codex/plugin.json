@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "celladore-sluice",
+  "version": "0.2.4",
+  "description": "Inspect and prepare Celladore Sluice routing with its published CLI.",
+  "author": {
+    "name": "Celladore Systems",
+    "url": "https://github.com/celladore"
+  },
+  "homepage": "https://sluice.celladoresystems.com/",
+  "repository": "https://github.com/celladore/celladore-plugins",
+  "keywords": [
+    "sluice",
+    "ai-gateway",
+    "routing",
+    "policy"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/sluice-setup/SKILL.md",
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Celladore Sluice",
+        "shortDescription": "Inspect gateway routing",
+        "longDescription": "Check a Sluice client profile, gateway reachability, and local route decisions.",
+        "privacyPolicyURL": "https://celladoresystems.com/plugins/privacy",
+        "logo": "./icon.svg",
+        "developerName": "Celladore Systems",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Inspect Sluice client profiles",
+          "Review local route decisions"
+        ],
+        "websiteURL": "https://sluice.celladoresystems.com/",
+        "supportURL": "https://celladoresystems.com/plugins/support",
+        "termsOfServiceURL": "https://celladoresystems.com/plugins/terms",
+        "composerIcon": "./icon.svg"
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "celladore",
+  "interface": {
+    "displayName": "Celladore"
+  },
+  "plugins": [
+    {
+      "name": "baton",
+      "source": {
+        "source": "local",
+        "path": "./plugins/baton/providers/codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "celladore-sluice",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sluice/providers/codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "celladore-docket",
+      "source": {
+        "source": "local",
+        "path": "./plugins/docket/providers/codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

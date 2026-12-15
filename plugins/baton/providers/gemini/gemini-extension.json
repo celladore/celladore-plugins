@@ -1,0 +1,6 @@
+{
+  "name": "baton",
+  "version": "0.2.5",
+  "description": "Work with authorized Baton tasks and evidence-backed handoffs in Gemini CLI.",
+  "contextFileName": "GEMINI.md"
+}

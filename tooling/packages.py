@@ -1,0 +1,158 @@
+"""Build and validate Celladore's provider packages and marketplace manifests."""
+
+from argparse import ArgumentParser
+import json
+from pathlib import Path
+import struct
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+HOSTS = ("claude", "codex", "grok", "gemini")
+CONFIG = json.loads((ROOT / "tooling/products.json").read_text(encoding="utf-8"))["products"]
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ttf", ".otf", ".woff", ".woff2"}
+
+
+def mappings(product: str, settings: dict):
+    base = ROOT / "plugins" / product
+    common = base / "common"
+    for host in HOSTS:
+        yield common / "LICENSE", base / "providers" / host / "LICENSE"
+    png = common / "assets/icon.png"
+    yield png, base / "providers/claude/.claude-plugin/icon.png"
+    for host in HOSTS[1:]:
+        yield png, base / "providers" / host / "icon.png"
+    svg = common / "assets/icon.svg"
+    if svg.exists():
+        for host in HOSTS[1:]:
+            yield svg, base / "providers" / host / "icon.svg"
+    for skill in sorted((common / "skills").glob("*/SKILL.md")):
+        for host in HOSTS:
+            if host != "claude" or settings["claudeSkills"] == "shared":
+                yield skill, base / "providers" / host / "skills" / skill.parent.name / "SKILL.md"
+    for command in sorted((common / "commands").glob("*.md")):
+        for host in HOSTS[:3]:
+            yield command, base / "providers" / host / "commands" / command.name
+
+
+def write_or_check(path: Path, content: bytes, check: bool, drift: list[str]):
+    if check:
+        if not path.is_file() or path.read_bytes() != content:
+            drift.append(str(path.relative_to(ROOT)))
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+
+
+def marketplace_documents():
+    claude = {
+        "name": "celladore",
+        "owner": {"name": "Celladore Systems", "url": "https://github.com/celladore"},
+        "description": "Celladore product plugins for Claude Code.",
+        "plugins": [],
+    }
+    codex = {"name": "celladore", "interface": {"displayName": "Celladore"}, "plugins": []}
+    grok = {
+        "name": "celladore",
+        "description": "Celladore product plugins for Grok Build.",
+        "owner": {"name": "Celladore Systems"},
+        "plugins": [],
+    }
+    for product, settings in CONFIG.items():
+        base = ROOT / "plugins" / product / "providers"
+        c = json.loads((base / "claude/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        x = json.loads((base / "codex/plugin.json").read_text(encoding="utf-8"))
+        g = json.loads((base / "grok/plugin.json").read_text(encoding="utf-8"))
+        category = settings["category"]
+        claude["plugins"].append({
+            "name": c["name"],
+            "source": f"./plugins/{product}/providers/claude",
+            "description": c["description"],
+            "category": category.lower().replace(" ", "-"),
+            "tags": c.get("keywords", []),
+        })
+        codex["plugins"].append({
+            "name": x["name"],
+            "source": {"source": "local", "path": f"./plugins/{product}/providers/codex"},
+            "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+            "category": category,
+        })
+        grok["plugins"].append({
+            "name": g["name"],
+            "description": g["description"],
+            "category": category.lower().replace(" ", "-"),
+            "source": {"type": "local", "path": f"./plugins/{product}/providers/grok"},
+        })
+    return {
+        ROOT / ".claude-plugin/marketplace.json": claude,
+        ROOT / ".agents/plugins/marketplace.json": codex,
+        ROOT / ".grok-plugin/marketplace.json": grok,
+    }
+
+
+def validate_product(product: str, settings: dict, errors: list[str]):
+    base = ROOT / "plugins" / product
+    versions = set()
+    for host in HOSTS:
+        package = base / "providers" / host
+        if not (package / "README.md").is_file() or not (package / "LICENSE").is_file():
+            errors.append(f"{product}/{host}: missing README or LICENSE")
+        manifest = package / (".claude-plugin/plugin.json" if host == "claude" else "gemini-extension.json" if host == "gemini" else "plugin.json")
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        versions.add(data["version"])
+        if data.get("repository") and data["repository"] != "https://github.com/celladore/celladore-plugins":
+            errors.append(f"{product}/{host}: repository points outside canonical source")
+    if len(versions) != 1:
+        errors.append(f"{product}: provider versions differ: {sorted(versions)}")
+    claude = base / "providers/claude"
+    manifest = json.loads((claude / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+    icon = claude / ".claude-plugin/icon.png"
+    if manifest.get("icon") != "./.claude-plugin/icon.png":
+        errors.append(f"{product}: Claude icon path is missing or incorrect")
+    if not icon.is_file():
+        errors.append(f"{product}: Claude icon file is missing")
+    else:
+        png = icon.read_bytes()
+        if png[:8] != b"\x89PNG\r\n\x1a\n" or len(png) < 24:
+            errors.append(f"{product}: Claude icon is not PNG")
+        else:
+            width, height = struct.unpack(">II", png[16:24])
+            if width != height or not 512 <= width <= 2048 or len(png) > 2_000_000:
+                errors.append(f"{product}: Claude icon must be square, 512-2048px, under 2 MB")
+    extra_images = [p for p in claude.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES and p != icon]
+    if extra_images:
+        errors.append(f"{product}: unexpected Claude images/fonts: {extra_images}")
+    if settings["claudeSkills"] == "local" and not list((claude / "skills").glob("*/SKILL.md")):
+        errors.append(f"{product}: local Claude skills are missing")
+
+
+def main() -> int:
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("build", "check"))
+    action = parser.parse_args().action
+    drift = []
+    errors = []
+    found = {p.name for p in (ROOT / "plugins").iterdir() if p.is_dir()}
+    if found != set(CONFIG):
+        errors.append(f"product folders differ from tooling/products.json: {sorted(found ^ set(CONFIG))}")
+    for product, settings in CONFIG.items():
+        for source, target in mappings(product, settings):
+            if not source.is_file():
+                errors.append(f"missing source: {source.relative_to(ROOT)}")
+                continue
+            write_or_check(target, source.read_bytes(), action == "check", drift)
+    for path, document in marketplace_documents().items():
+        content = (json.dumps(document, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+        write_or_check(path, content, action == "check", drift)
+    if action == "check":
+        for product, settings in CONFIG.items():
+            validate_product(product, settings, errors)
+    if drift or errors:
+        for message in errors + [f"generated file differs: {path}" for path in drift]:
+            print(message, file=sys.stderr)
+        return 1
+    print(f"{action}: {len(CONFIG)} product packages OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
