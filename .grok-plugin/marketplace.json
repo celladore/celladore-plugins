@@ -34,7 +34,7 @@
     },
     {
       "name": "celladore-mill",
-      "description": "Inspect and convert local images with available Mill tools in Grok Build.",
+      "description": "Plan supported document and media conversions with available Mill tools in Grok Build.",
       "category": "developer-tools",
       "source": {
         "type": "local",

@@ -14,7 +14,7 @@
       "category": "Productivity"
     },
     "mill": {
-      "claudeSkills": "local",
+      "claudeSkills": "shared",
       "claudeMcpBundle": "mill-images.mcpb",
       "claudeMcpFiles": ["manifest.json", "pyproject.toml", "src/server.py", "core/image_converter.py"],
       "category": "Developer Tools"

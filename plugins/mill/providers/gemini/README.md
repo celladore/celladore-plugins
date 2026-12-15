@@ -1,3 +1,3 @@
-# Celladore Mill for Gemini CLI
+# Celladore Mill Format Converter for Gemini CLI
 
-This package provides a Mill image workflow skill. It does not bundle an MCP connection or credential. Use an available authorized image tool and verify the output.
+This package provides a Mill format conversion workflow skill. It does not bundle an MCP connection or credential. Check supported formats, use an available authorized Mill tool, and verify the output.

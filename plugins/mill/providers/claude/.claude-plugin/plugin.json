@@ -1,8 +1,8 @@
 {
   "name": "celladore-mill",
-  "displayName": "Celladore Mill Image Converter",
-  "version": "0.1.0",
-  "description": "Inspect and convert local images with Mill in Claude Code or local Cowork.",
+  "displayName": "Celladore Mill Format Converter",
+  "version": "0.1.1",
+  "description": "Plan supported document and media conversions with Mill; inspect and convert local images with bundled tools.",
   "author": {"name": "Celladore Systems", "url": "https://github.com/celladore"},
   "homepage": "https://mill.celladoresystems.com",
   "repository": "https://github.com/celladore/celladore-plugins",
@@ -10,7 +10,7 @@
   "documentationUrl": "https://github.com/celladore/celladore-plugins/tree/main/plugins/mill/providers/claude#readme",
   "supportUrl": "https://celladoresystems.com/plugins/support",
   "termsOfServiceUrl": "https://celladoresystems.com/plugins/terms",
-  "keywords": ["mill", "image-conversion", "image-processing", "format-conversion", "local-images"],
+  "keywords": ["mill", "format-conversion", "document-conversion", "image-conversion", "audio-conversion", "media-processing"],
   "icon": "./.claude-plugin/icon.png",
   "license": "LicenseRef-Celladore-Proprietary",
   "mcpServers": "./servers/mill-images.mcpb"

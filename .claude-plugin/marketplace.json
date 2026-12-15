@@ -56,14 +56,15 @@
     {
       "name": "celladore-mill",
       "source": "./plugins/mill/providers/claude",
-      "description": "Inspect and convert local images with Mill in Claude Code or local Cowork.",
+      "description": "Plan supported document and media conversions with Mill; inspect and convert local images with bundled tools.",
       "category": "developer-tools",
       "tags": [
         "mill",
-        "image-conversion",
-        "image-processing",
         "format-conversion",
-        "local-images"
+        "document-conversion",
+        "image-conversion",
+        "audio-conversion",
+        "media-processing"
       ]
     }
   ]

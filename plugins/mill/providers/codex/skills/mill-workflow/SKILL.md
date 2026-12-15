@@ -1,11 +1,12 @@
 ---
 name: mill-workflow
-description: Use when a user needs to inspect or convert a local image with Mill.
+description: Use when planning or carrying out a supported document, image, audio, or video conversion with Mill.
 ---
 
-# Mill image workflow
+# Mill format conversion workflow
 
-1. Confirm the source file, target format, and output location. Preserve the original file.
-2. Use an available authorized Mill image tool for local conversion. If none is connected, explain that the image tool is unavailable in this host.
-3. Inspect the result, including dimensions and format. Report the output path and any quality or transparency changes.
-4. Avoid sending image bytes to an external service without the user's direction.
+1. Confirm the source file, target format, output location, and whether the original must be preserved. Check that the requested conversion is supported before starting.
+2. For local images, use an available authorized Mill image tool. For supported documents, use an available local Mill converter. Audio and other media may require Mill's authenticated service; confirm access and format support rather than assuming a local route exists.
+3. If the required Mill tool or authorization is absent, explain the missing capability and provide a reviewable conversion plan. Never ask the user to paste an access token into chat.
+4. Inspect the actual result. Report the output path and format, plus relevant size, quality, transparency, or transcription changes. Do not claim success without an output or tool result.
+5. Do not send files to an external service without the user's direction.
