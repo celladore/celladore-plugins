@@ -56,7 +56,10 @@ def mcp_bundle_content(source: Path) -> bytes:
             info = ZipInfo(path.relative_to(source).as_posix(), (1980, 1, 1, 0, 0, 0))
             info.compress_type = ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            archive.writestr(info, path.read_bytes())
+            content = path.read_bytes()
+            if path.suffix in {".py", ".json", ".toml"}:
+                content = content.replace(b"\r\n", b"\n")
+            archive.writestr(info, content)
     return output.getvalue()
 
 
