@@ -1,7 +1,7 @@
 {
   "name": "celladore-docket",
   "displayName": "Celladore Docket",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Review Docket cost and usage evidence supplied by the user.",
   "author": {
     "name": "Celladore Systems",
@@ -14,7 +14,11 @@
     "docket",
     "finops",
     "cost",
-    "usage"
+    "usage",
+    "ai-costs",
+    "usage-attribution",
+    "billing-reconciliation",
+    "cost-allocation"
   ],
   "documentationUrl": "https://github.com/celladore/celladore-plugins/tree/main/plugins/docket/providers/claude#readme",
   "supportUrl": "https://celladoresystems.com/plugins/support",

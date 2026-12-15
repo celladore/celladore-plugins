@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "celladore-sluice",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Inspect and prepare Celladore Sluice routing with its published CLI.",
   "author": {
     "name": "Celladore Systems",
@@ -13,7 +13,10 @@
     "sluice",
     "ai-gateway",
     "routing",
-    "policy"
+    "model-routing",
+    "routing-policy",
+    "gateway-health",
+    "llm"
   ],
   "extensions": {
     "com.openai": {

@@ -14,9 +14,12 @@
       "tags": [
         "baton",
         "tasks",
+        "task-management",
+        "agent-coordination",
+        "handoffs",
+        "audit-trail",
         "kanban",
-        "mcp",
-        "agents"
+        "mcp"
       ]
     },
     {
@@ -28,7 +31,10 @@
         "sluice",
         "ai-gateway",
         "routing",
-        "policy"
+        "model-routing",
+        "routing-policy",
+        "gateway-health",
+        "llm"
       ]
     },
     {
@@ -40,7 +46,11 @@
         "docket",
         "finops",
         "cost",
-        "usage"
+        "usage",
+        "ai-costs",
+        "usage-attribution",
+        "billing-reconciliation",
+        "cost-allocation"
       ]
     }
   ]
