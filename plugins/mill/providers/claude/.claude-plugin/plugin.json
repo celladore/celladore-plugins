@@ -1,6 +1,6 @@
 {
   "name": "celladore-mill",
-  "displayName": "Celladore Mill",
+  "displayName": "Celladore Mill Image Converter",
   "version": "0.1.0",
   "description": "Inspect and convert local images with Mill in Claude Code or local Cowork.",
   "author": {"name": "Celladore Systems", "url": "https://github.com/celladore"},
