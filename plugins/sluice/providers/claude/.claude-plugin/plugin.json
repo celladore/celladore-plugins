@@ -1,7 +1,7 @@
 {
   "name": "celladore-sluice",
-  "displayName": "Celladore Sluice AI Gateway",
-  "version": "0.2.6",
+  "displayName": "Celladore Sluice",
+  "version": "0.2.7",
   "description": "Review Sluice gateway profiles and interpret routing decisions supplied by the user.",
   "author": {
     "name": "Celladore Systems",
