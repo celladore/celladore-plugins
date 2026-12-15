@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "celladore-whet",
+  "version": "0.1.0",
+  "description": "Review code changes using Whet's quality workflow.",
+  "author": {"name": "Celladore Systems", "url": "https://github.com/celladore"},
+  "homepage": "https://whet.celladoresystems.com",
+  "repository": "https://github.com/celladore/celladore-plugins",
+  "keywords": ["whet", "code-review", "pull-requests", "code-quality", "static-analysis"],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/whet-review/SKILL.md",
+      "requires_local_executor": false,
+      "interface": {
+        "displayName": "Celladore Whet Code Review",
+        "shortDescription": "Review code changes",
+        "longDescription": "Review bounded code changes for correctness, security, tests, and maintainability. Uses an authorized Whet tool when available; this package includes no automatic Whet connection.",
+        "privacyPolicyURL": "https://celladoresystems.com/plugins/privacy",
+        "logo": "./icon.png",
+        "developerName": "Celladore Systems",
+        "category": "Developer Tools",
+        "capabilities": ["Review code changes", "Group findings and plan safe fixes"],
+        "websiteURL": "https://whet.celladoresystems.com",
+        "supportURL": "https://celladoresystems.com/plugins/support",
+        "termsOfServiceURL": "https://celladoresystems.com/plugins/terms",
+        "composerIcon": "./icon.png"
+      }
+    }
+  }
+}

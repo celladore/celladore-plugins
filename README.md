@@ -11,6 +11,7 @@ The repository root is the Claude Code, Codex, and Grok marketplace.
 | Docket | `plugins/docket/providers/claude` | `celladore/docket-plugin` at `357f413` |
 | Mill | `plugins/mill/providers/claude` | Mill image MCP and mark from `celladore/mill` |
 | Tarmac | `plugins/tarmac/providers/claude` | Runway workflow and mark from `celladore/tarmac` |
+| Whet | `plugins/whet/providers/claude` | Whet code quality workflow and icon from `celladore/whet` |
 
 To submit a plugin to the Claude directory, use the repository
 `celladore/celladore-plugins`, the product's Claude directory folder above,

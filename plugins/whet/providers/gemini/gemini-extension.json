@@ -1,0 +1,6 @@
+{
+  "name": "celladore-whet",
+  "version": "0.1.0",
+  "description": "Review code changes with Whet's quality workflow in Gemini CLI.",
+  "contextFileName": "GEMINI.md"
+}
