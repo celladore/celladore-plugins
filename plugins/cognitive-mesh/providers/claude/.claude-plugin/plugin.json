@@ -1,0 +1,16 @@
+{
+  "name": "celladore-cognitive-mesh",
+  "displayName": "Celladore Cognitive Mesh Governed Run",
+  "version": "0.1.0",
+  "description": "Prepare and review one bounded Command Nexus run with policy, model, and cost evidence.",
+  "author": {"name": "Celladore Systems", "url": "https://github.com/celladore"},
+  "homepage": "https://cognitive-mesh.celladoresystems.com",
+  "repository": "https://github.com/celladore/celladore-plugins",
+  "privacyPolicyUrl": "https://celladoresystems.com/plugins/privacy",
+  "documentationUrl": "https://github.com/celladore/celladore-plugins/tree/main/plugins/cognitive-mesh/providers/claude#readme",
+  "supportUrl": "https://celladoresystems.com/plugins/support",
+  "termsOfServiceUrl": "https://celladoresystems.com/plugins/terms",
+  "keywords": ["cognitive-mesh", "governed-ai", "command-nexus", "policy-gates", "run-evidence", "ai-usage"],
+  "icon": "./.claude-plugin/icon.png",
+  "license": "LicenseRef-Celladore-Proprietary"
+}

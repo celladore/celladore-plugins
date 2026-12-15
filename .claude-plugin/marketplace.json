@@ -94,6 +94,20 @@
         "static-analysis",
         "safe-fixes"
       ]
+    },
+    {
+      "name": "celladore-cognitive-mesh",
+      "source": "./plugins/cognitive-mesh/providers/claude",
+      "description": "Prepare and review one bounded Command Nexus run with policy, model, and cost evidence.",
+      "category": "developer-tools",
+      "tags": [
+        "cognitive-mesh",
+        "governed-ai",
+        "command-nexus",
+        "policy-gates",
+        "run-evidence",
+        "ai-usage"
+      ]
     }
   ]
 }
