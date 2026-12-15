@@ -39,7 +39,11 @@ def mappings(product: str, settings: dict):
 
 def write_or_check(path: Path, content: bytes, check: bool, drift: list[str]):
     if check:
-        if not path.is_file() or path.read_bytes() != content:
+        actual = path.read_bytes() if path.is_file() else None
+        if actual is not None and path.suffix in {".json", ".md", ".svg", ".py", ".toml"}:
+            actual = actual.replace(b"\r\n", b"\n")
+            content = content.replace(b"\r\n", b"\n")
+        if actual != content:
             drift.append(str(path.relative_to(ROOT)))
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
