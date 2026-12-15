@@ -154,8 +154,11 @@ class ImageConverter:
     def _compress_to_size(self, input_path: Path, output_path: Path, target_kb: int) -> str:
         """Compress image to specific file size."""
         with Image.open(input_path) as img:
+            if getattr(img, 'n_frames', 1) > 1:
+                raise ValueError("Animated images are not supported; compression would discard frames")
             if img.mode not in ('RGB', 'L'):
                 img = img.convert('RGB')
+            img.info.clear()
 
             # Binary search for optimal quality
             min_quality, max_quality = 10, 95
