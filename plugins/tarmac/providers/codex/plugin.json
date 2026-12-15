@@ -12,7 +12,7 @@
       "onboardingSkill": "./skills/tarmac-runway/SKILL.md",
       "requires_local_executor": false,
       "interface": {
-        "displayName": "Celladore Tarmac Venture Runway",
+        "displayName": "Celladore Tarmac Venture Operations",
         "shortDescription": "Review venture opportunities",
         "longDescription": "Review sourced funding and investor opportunities, organization decisions, and follow-ups. This package contains no automatic Tarmac connection or credential.",
         "privacyPolicyURL": "https://celladoresystems.com/plugins/privacy",

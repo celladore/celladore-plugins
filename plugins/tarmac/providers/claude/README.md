@@ -1,4 +1,4 @@
-# Celladore Tarmac Venture Runway for Claude
+# Celladore Tarmac Venture Operations for Claude
 
 Use the Runway skill to evaluate a sourced funding or investor opportunity for a named organization, separate verified facts from private research, and propose a decision and next action. It follows Tarmac's Runway MVP boundary.
 
