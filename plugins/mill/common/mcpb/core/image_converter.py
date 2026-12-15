@@ -73,6 +73,8 @@ class ImageConverter:
 
         # Open and process image
         with Image.open(input_path) as img:
+            if getattr(img, 'n_frames', 1) > 1:
+                raise ValueError("Animated images are not supported; conversion would discard frames")
             format_name = self.SUPPORTED_FORMATS[target_format.lower()]
             preserved_exif = img.getexif() if not strip_metadata else None
             preserved_icc = img.info.get('icc_profile') if not strip_metadata else None
@@ -90,8 +92,8 @@ class ImageConverter:
                     img = img.convert('RGBA')
                 img.info.clear()
 
-            # Convert to RGB if saving as JPEG
-            if format_name == 'JPEG' and img.mode in ('RGBA', 'P', 'LA'):
+            # JPEG encodes RGB or grayscale pixels, not other Pillow modes.
+            if format_name == 'JPEG' and img.mode not in ('RGB', 'L'):
                 img = img.convert('RGB')
 
             # Resize if max_size specified
