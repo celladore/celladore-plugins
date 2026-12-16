@@ -3,15 +3,26 @@
 from argparse import ArgumentParser
 import json
 from pathlib import Path
+import re
 from urllib.parse import urlsplit
 
 
 def manifest(public_origin: str) -> dict:
-    origin = public_origin.rstrip("/")
-    parsed = urlsplit(origin)
-    if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
-            or parsed.path or parsed.query or parsed.fragment):
+    origin = public_origin.removesuffix("/")
+    try:
+        parsed = urlsplit(origin)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError as error:
+        raise ValueError("public origin must have a valid host and port") from error
+    labels = hostname.split(".") if hostname else []
+    valid_host = (len(hostname or "") <= 253 and len(labels) >= 2 and
+                  all(re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", label)
+                      for label in labels) and not labels[-1].isdigit())
+    if (parsed.scheme != "https" or not valid_host or parsed.username or parsed.password
+            or parsed.path or "?" in origin or "#" in origin or port == 0):
         raise ValueError("public origin must be an HTTPS origin without a path, query, or fragment")
+    origin = f"https://{hostname.lower()}" + (f":{port}" if port is not None else "")
     return {
         "_metadata": {"major_version": 1, "minor_version": 1},
         "display_information": {
