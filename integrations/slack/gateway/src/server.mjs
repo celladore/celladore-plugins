@@ -31,17 +31,18 @@ function parseJson(body) {
 export function configFromEnv(env = process.env) {
   const required = ['DATABASE_URL', 'SLACK_PUBLIC_ORIGIN', 'SLACK_CLIENT_ID', 'SLACK_CLIENT_SECRET',
     'SLACK_SIGNING_SECRET', 'SLACK_TOKEN_ENCRYPTION_KEY', 'SLACK_OPERATOR_TOKEN',
-    'SLACK_BATON_SECRET', 'SLACK_BATON_ADAPTER_URL', 'BATON_APP_ORIGIN'];
+    'SLACK_BATON_SECRET', 'SLACK_BATON_ADAPTER_URL', 'SLACK_BATON_BINDING_URL', 'BATON_APP_ORIGIN'];
   for (const name of required) if (!env[name]) throw new Error(`${name} is required`);
   const publicUrl = httpsUrl(env.SLACK_PUBLIC_ORIGIN, 'SLACK_PUBLIC_ORIGIN');
   if (publicUrl.pathname !== '/' || publicUrl.search) throw new Error('SLACK_PUBLIC_ORIGIN must be an origin');
   const publicOrigin = publicUrl.origin;
   const adapterUrl = httpsUrl(env.SLACK_BATON_ADAPTER_URL, 'SLACK_BATON_ADAPTER_URL').toString();
+  const bindingUrl = httpsUrl(env.SLACK_BATON_BINDING_URL, 'SLACK_BATON_BINDING_URL').toString();
   const batonUrl = httpsUrl(env.BATON_APP_ORIGIN, 'BATON_APP_ORIGIN');
   if (batonUrl.pathname !== '/' || batonUrl.search) throw new Error('BATON_APP_ORIGIN must be an origin');
   const batonAppOrigin = batonUrl.origin;
   if (Buffer.from(env.SLACK_TOKEN_ENCRYPTION_KEY, 'base64').length !== 32) throw new Error('Invalid token encryption key');
-  return { ...env, publicOrigin, adapterUrl, batonAppOrigin, redirectUri: `${publicOrigin}/slack/oauth/callback` };
+  return { ...env, publicOrigin, adapterUrl, bindingUrl, batonAppOrigin, redirectUri: `${publicOrigin}/slack/oauth/callback` };
 }
 
 const equal = (left, right) => {
@@ -134,6 +135,14 @@ export function createHandler({ pool, config, db = store, fetchImpl = fetch }) {
         if (!await db.saveChannel(pool, body.product, body.projectId, body.teamId, body.channelId, body.enabled)) {
           throw new HttpError(409, 'Channel already belongs to another project');
         }
+        const payload = Buffer.from(JSON.stringify({ product: body.product, projectId: body.projectId,
+          teamId: body.teamId, channelId: body.channelId, enabled: body.enabled }));
+        const timestamp = String(Math.floor(Date.now() / 1000));
+        const synced = await fetchImpl(config.bindingUrl, { method: 'POST', body: payload,
+          headers: { 'content-type': 'application/json', 'x-celladore-timestamp': timestamp,
+            'x-celladore-signature': signProductRequest(payload, timestamp, config.SLACK_BATON_SECRET) },
+          redirect: 'error', signal: AbortSignal.timeout(3000) });
+        if (!synced.ok) throw new HttpError(502, 'Baton channel mirror unavailable; retry the same configuration');
         return json(res, 200, { product: body.product, projectId: body.projectId, channelId: body.channelId, enabled: body.enabled });
       }
       if (route === 'GET /admin/delivery-problems') {

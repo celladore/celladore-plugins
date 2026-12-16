@@ -15,6 +15,7 @@ async function fixture(t, fetchImpl, db) {
     SLACK_CLIENT_ID: 'client', SLACK_CLIENT_SECRET: 'client-secret', SLACK_SIGNING_SECRET: 'slack-secret',
     SLACK_TOKEN_ENCRYPTION_KEY: process.env.SLACK_TOKEN_ENCRYPTION_KEY, SLACK_OPERATOR_TOKEN: 'operator-secret',
     SLACK_BATON_SECRET: 'product-secret', SLACK_BATON_ADAPTER_URL: 'https://baton.example/internal/slack/commands',
+    SLACK_BATON_BINDING_URL: 'https://baton.example/internal/slack/channel',
     BATON_APP_ORIGIN: 'https://app.baton.celladoresystems.com' });
   const server = createServer(createHandler({ pool: { query: async () => ({ rows: [{ '?column?': 1 }] }) }, config, db, fetchImpl }));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -67,6 +68,26 @@ test('operator installation uses one-time state and stores only encrypted bot to
   assert.equal(saved.teamId, 'T12345678');
   assert.equal(saved.encrypted.includes('xoxb-secret'), false);
   assert.equal((await fetch(callback)).status, 403);
+});
+
+test('operator channel configuration signs a Baton mirror update', async (t) => {
+  let saved = 0;
+  const db = { getInstall: async () => ({ bot_token_ciphertext: encryptToken('xoxb-private') }),
+    saveChannel: async () => { saved++; return true; } };
+  let mirrored = 0;
+  const base = await fixture(t, async (url, options) => {
+    if (url === 'https://slack.com/api/conversations.info') return Response.json({ ok: true, channel: { id: 'C12345678', is_member: true } });
+    assert.equal(url, 'https://baton.example/internal/slack/channel');
+    assert.ok(options.headers['x-celladore-signature']);
+    mirrored++;
+    return Response.json({ ok: true });
+  }, db);
+  const body = Buffer.from(JSON.stringify({ product: 'baton', projectId, teamId: 'T12345678', channelId: 'C12345678', enabled: true }));
+  assert.equal((await fetch(`${base}/admin/channels`, { method: 'POST', body })).status, 401);
+  const reply = await fetch(`${base}/admin/channels`, { method: 'POST', body, headers: { authorization: 'Bearer operator-secret' } });
+  assert.equal(reply.status, 200);
+  assert.equal(saved, 1);
+  assert.equal(mirrored, 1);
 });
 
 test('notification receipt deduplicates provider posting', async (t) => {

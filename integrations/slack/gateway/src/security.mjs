@@ -1,6 +1,5 @@
 import { createCipheriv, createDecipheriv, createHmac, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
-const hex = (value) => /^[0-9a-f]{64}$/.test(value);
 const safeEquals = (a, b) => {
   const left = Buffer.from(a);
   const right = Buffer.from(b);
