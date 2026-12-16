@@ -13,3 +13,17 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tooling/packages.py check
+  slack-gateway:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/slack/gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: integrations/slack/gateway/package-lock.json
+      - run: npm ci
+      - run: npm test
