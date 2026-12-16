@@ -28,3 +28,5 @@ jobs:
           cache-dependency-path: integrations/slack/gateway/package-lock.json
       - run: npm ci
       - run: npm test
+      - name: Build Slack gateway container
+        run: docker build --tag celladore-slack-gateway:ci .

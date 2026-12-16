@@ -12,12 +12,12 @@ The gateway runs on Node 24 with PostgreSQL. Required secrets are `DATABASE_URL`
 
 The gateway accepts Slack requests only after validating the raw body, timestamp, and signature. It resolves the immutable Slack team and user IDs, then routes a signed internal request to the named product adapter. A product adapter rechecks its own current user link, project membership, and task permission; it never treats the Slack user name or email as authority. The gateway owns one workspace bot token and sends outbound messages for all products, with per-product channel and DM consent. Product events contain bounded display fields, an event ID, and a product link; they do not carry raw task rows, comments, credentials, or child data.
 
-For Baton, the current product-local Slack PRs must be revised before merge: OAuth, Slack signing secret, bot token, and Slack API posting move to the shared gateway. Baton keeps its task event outbox, per-project permission checks, link codes, confirmations, governance rules, and audit trail. The gateway-to-Baton contract must be signed and replay resistant. No public Slack app or product adapter is activated by this manifest source.
+The Baton adapter and gateway source are merged. The gateway owns OAuth, the Slack signing secret, bot token, and Slack API posting. Baton keeps its task event outbox, per-project permission checks, link codes, confirmations, governance rules, and audit trail. The gateway-to-Baton contract is signed and replay resistant. No public Slack app or product adapter is activated by this source merge.
 
 ## Release gates
 
-1. Implement and deploy the shared gateway with storage, secret management, signed product-adapter transport, and an HTTPS origin.
-2. Rebase the Baton Slack PRs onto the shared contract and pass CI plus review.
+1. Build and deploy the shared gateway with storage, secret management, signed product-adapter transport, and an HTTPS origin.
+2. Configure the merged Baton adapter with the gateway's URL and shared product secret; verify its deployment independently.
 3. Render and inspect the manifest, create one Slack app, and install it in a representative workspace.
 4. Verify one project channel alert, one opted-in DM, one confirmed task creation, one status lookup and change, revocation, deduplication, and provider receipts with synthetic data.
 5. Add Sluice and Docket adapters one at a time with separate product acceptance. Preserve the same Slack app ID and workspace installation.
