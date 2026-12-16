@@ -64,10 +64,23 @@ export async function getInstall(pool, teamId) {
 }
 
 export async function saveChannel(pool, product, projectId, teamId, channelId, enabled) {
-  await pool.query(`INSERT INTO slack_channels (product, project_id, team_id, channel_id, enabled)
+  try { await pool.query(`INSERT INTO slack_channels (product, project_id, team_id, channel_id, enabled)
     VALUES ($1, $2, $3, $4, $5) ON CONFLICT (product, project_id) DO UPDATE SET
       team_id = EXCLUDED.team_id, channel_id = EXCLUDED.channel_id,
-      enabled = EXCLUDED.enabled, updated_at = now()`, [product, projectId, teamId, channelId, enabled]);
+      enabled = EXCLUDED.enabled, updated_at = now()`, [product, projectId, teamId, channelId, enabled]); }
+  catch (error) {
+    if (error.code === '23505') return false;
+    throw error;
+  }
+  return true;
+}
+
+export async function getEventDelivery(pool, product, eventId, destinationKind, slackUserId = null) {
+  const result = await pool.query(`SELECT destination_key, payload_hash, state, provider_channel, provider_ts
+    FROM slack_deliveries WHERE product = $1 AND event_id = $2 AND
+      destination_key LIKE $3 ORDER BY created_at LIMIT 1`,
+  [product, eventId, destinationKind === 'channel' ? 'channel:%' : `dm:${slackUserId}`]);
+  return result.rows[0] ?? null;
 }
 
 export async function getCommandChannel(pool, teamId, channelId) {

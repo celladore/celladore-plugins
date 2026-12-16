@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { createHandler, configFromEnv } from '../src/server.mjs';
 import { encryptToken, signProductRequest } from '../src/security.mjs';
 
@@ -72,6 +72,7 @@ test('operator installation uses one-time state and stores only encrypted bot to
 test('notification receipt deduplicates provider posting', async (t) => {
   let posts = 0; let state = 'pending';
   const db = {
+    getEventDelivery: async () => state === 'pending' ? null : { state, payload_hash: payloadHash, destination_key: 'channel:C12345678', provider_channel: 'C12345678', provider_ts: '123.456' },
     getInstall: async () => ({ bot_token_ciphertext: encryptToken('xoxb-private') }),
     getProjectChannel: async () => ({ channel_id: 'C12345678', enabled: true }),
     beginDelivery: async () => state === 'pending' ? { state: 'claimed' } : { state, provider_channel: 'C12345678', provider_ts: '123.456' },
@@ -84,6 +85,7 @@ test('notification receipt deduplicates provider posting', async (t) => {
   const payload = Buffer.from(JSON.stringify({ product: 'baton', eventId, projectId, taskId,
     teamId: 'T12345678', eventType: 'task.created', destination: 'channel',
     taskUrl: `https://app.baton.celladoresystems.com/tasks/${taskId}` }));
+  const payloadHash = createHash('sha256').update(payload).digest('hex');
   const timestamp = String(Math.floor(Date.now() / 1000));
   const headers = { 'x-celladore-timestamp': timestamp,
     'x-celladore-signature': signProductRequest(payload, timestamp, 'product-secret') };
@@ -93,4 +95,45 @@ test('notification receipt deduplicates provider posting', async (t) => {
     assert.equal((await response.json()).accepted, true);
   }
   assert.equal(posts, 1);
+});
+
+test('accepted receipt survives a disabled channel without another post', async (t) => {
+  let calls = 0;
+  const payload = Buffer.from(JSON.stringify({ product: 'baton', eventId, projectId, taskId,
+    teamId: 'T12345678', eventType: 'task.created', destination: 'channel',
+    taskUrl: `https://app.baton.celladoresystems.com/tasks/${taskId}` }));
+  const db = { getEventDelivery: async () => ({ state: 'accepted', payload_hash: createHash('sha256').update(payload).digest('hex'),
+    destination_key: 'channel:C12345678', provider_channel: 'C12345678', provider_ts: '123.456' }),
+  getInstall: async () => { calls++; return null; } };
+  const base = await fixture(t, async () => { calls++; throw new Error('should not send'); }, db);
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const response = await fetch(`${base}/internal/notifications`, { method: 'POST', body: payload,
+    headers: { 'x-celladore-timestamp': timestamp, 'x-celladore-signature': signProductRequest(payload, timestamp, 'product-secret') } });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).replayed, true);
+  assert.equal(calls, 0);
+});
+
+test('DM opens a conversation and uncertain Slack response is not retryable', async (t) => {
+  let calls = 0; let finalState;
+  const db = { getEventDelivery: async () => null,
+    getInstall: async () => ({ bot_token_ciphertext: encryptToken('xoxb-private') }),
+    getProjectChannel: async () => ({ channel_id: 'C12345678', enabled: true }),
+    beginDelivery: async (_pool, _product, _event, key) => { assert.equal(key, 'dm:U12345678'); return { state: 'claimed' }; },
+    finishDelivery: async (_pool, _product, _event, _key, state) => { finalState = state; } };
+  const base = await fixture(t, async (url, options) => {
+    calls++;
+    if (url.endsWith('conversations.open')) return Response.json({ ok: true, channel: { id: 'D12345678' } });
+    assert.equal(JSON.parse(options.body).channel, 'D12345678');
+    return new Response('', { status: 500 });
+  }, db);
+  const payload = Buffer.from(JSON.stringify({ product: 'baton', eventId, projectId, taskId,
+    teamId: 'T12345678', eventType: 'task.created', destination: 'dm', slackUserId: 'U12345678',
+    taskUrl: `https://app.baton.celladoresystems.com/tasks/${taskId}` }));
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const response = await fetch(`${base}/internal/notifications`, { method: 'POST', body: payload,
+    headers: { 'x-celladore-timestamp': timestamp, 'x-celladore-signature': signProductRequest(payload, timestamp, 'product-secret') } });
+  assert.equal(response.status, 409);
+  assert.equal(finalState, 'ambiguous');
+  assert.equal(calls, 2);
 });

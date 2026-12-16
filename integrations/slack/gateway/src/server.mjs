@@ -131,7 +131,9 @@ export function createHandler({ pool, config, db = store, fetchImpl = fetch }) {
             selected.is_shared || selected.is_ext_shared || selected.is_org_shared || selected.is_im || selected.is_mpim) {
           throw new HttpError(422, 'Select a local channel joined by the Celladore app');
         }
-        await db.saveChannel(pool, body.product, body.projectId, body.teamId, body.channelId, body.enabled);
+        if (!await db.saveChannel(pool, body.product, body.projectId, body.teamId, body.channelId, body.enabled)) {
+          throw new HttpError(409, 'Channel already belongs to another project');
+        }
         return json(res, 200, { product: body.product, projectId: body.projectId, channelId: body.channelId, enabled: body.enabled });
       }
       if (route === 'GET /admin/delivery-problems') {
@@ -169,27 +171,47 @@ export function createHandler({ pool, config, db = store, fetchImpl = fetch }) {
         }
         const notification = validateNotification(parseJson(body), config.batonAppOrigin);
         if (!notification) throw new HttpError(400, 'Invalid notification');
+        const payloadHash = createHash('sha256').update(body).digest('hex');
+        const existing = await db.getEventDelivery(pool, 'baton', notification.eventId,
+          notification.destination, notification.slackUserId);
+        if (existing?.payload_hash !== undefined && existing.payload_hash !== payloadHash) {
+          throw new HttpError(409, 'Event ID already used with different content');
+        }
+        if (existing?.state === 'accepted') {
+          return json(res, 200, { accepted: true, channel: existing.provider_channel, ts: existing.provider_ts, replayed: true });
+        }
         const install = await db.getInstall(pool, notification.teamId);
         const mapping = await db.getProjectChannel(pool, 'baton', notification.projectId, notification.teamId);
         if (!install || !mapping || (notification.destination === 'channel' && !mapping.enabled)) throw new HttpError(409, 'Destination not enabled');
-        const destination = notification.destination === 'channel' ? mapping.channel_id : notification.slackUserId;
-        const destinationKey = notification.destination;
-        const payloadHash = createHash('sha256').update(body).digest('hex');
+        const destinationKey = notification.destination === 'channel' ? `channel:${mapping.channel_id}` : `dm:${notification.slackUserId}`;
+        if (existing && existing.destination_key !== destinationKey) throw new HttpError(409, 'Destination changed; reconcile the earlier delivery');
+        const token = decryptToken(install.bot_token_ciphertext);
+        let destination = notification.destination === 'channel' ? mapping.channel_id : notification.slackUserId;
+        if (notification.destination === 'dm') {
+          const opened = await slackApi('conversations.open', { users: notification.slackUserId }, token, fetchImpl);
+          if (!opened.ok || !/^D[A-Z0-9]{8,}$/.test(opened.channel?.id ?? '')) {
+            throw new HttpError(502, 'Slack direct message unavailable');
+          }
+          destination = opened.channel.id;
+        }
         const prior = await db.beginDelivery(pool, 'baton', notification.eventId, destinationKey, payloadHash);
         if (prior.state === 'accepted') return json(res, 200, { accepted: true, channel: prior.provider_channel, ts: prior.provider_ts, replayed: true });
         if (prior.state === 'conflict') throw new HttpError(409, 'Event ID already used with different content');
         if (prior.state !== 'claimed') throw new HttpError(409, 'Delivery requires operator reconciliation');
         try {
           const response = await fetchImpl('https://slack.com/api/chat.postMessage', {
-            method: 'POST', headers: { authorization: `Bearer ${decryptToken(install.bot_token_ciphertext)}`, 'content-type': 'application/json' },
+            method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
             body: JSON.stringify({ channel: destination, text: taskMessage(notification), unfurl_links: false,
               unfurl_media: false, link_names: false, parse: 'none' }),
             redirect: 'error', signal: AbortSignal.timeout(8000),
           });
           if (response.status === 429 || response.status >= 500) {
-            await db.finishDelivery(pool, 'baton', notification.eventId, destinationKey, 'pending', null, null, `http_${response.status}`);
+            await db.finishDelivery(pool, 'baton', notification.eventId, destinationKey,
+              response.status === 429 ? 'pending' : 'ambiguous', null, null, `http_${response.status}`);
             const retry = Math.min(3600, Math.max(1, Number(response.headers.get('retry-after')) || 30));
-            return json(res, 503, { error: 'Slack temporarily unavailable' }, { 'retry-after': String(retry) });
+            return json(res, response.status === 429 ? 503 : 409,
+              { error: response.status === 429 ? 'Slack rate limited' : 'Delivery requires operator reconciliation' },
+              response.status === 429 ? { 'retry-after': String(retry) } : {});
           }
           if (!response.ok) {
             await db.finishDelivery(pool, 'baton', notification.eventId, destinationKey, 'failed', null, null, `http_${response.status}`);
