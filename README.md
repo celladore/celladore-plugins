@@ -4,6 +4,10 @@ This is the canonical source for Celladore's agent plugins. Each product has a
 self-contained package for each supported host under `plugins/<product>/providers/`.
 The repository root is the Claude Code, Codex, and Grok marketplace.
 
+The portfolio's single Slack app is specified separately under
+[`integrations/slack/`](integrations/slack/README.md). It uses product adapters;
+Slack is not a duplicate host package for every product.
+
 | Product | Claude directory folder | Imported from |
 | --- | --- | --- |
 | Baton | `plugins/baton/providers/claude` | `celladore/baton-plugin` at `8bdc818` |
