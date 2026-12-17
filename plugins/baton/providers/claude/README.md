@@ -25,7 +25,15 @@ You sign in with your own Celladore account (OAuth with PKCE). What you can see 
 
 ## Data
 
-The plugin talks only to the Baton MCP server above and the Celladore sign-in page. It runs no local code and stores nothing on your device. Baton stores the tasks and updates you create.
+The plugin talks only to the Baton MCP server above and the Celladore sign-in page. It runs no local code and keeps no data of its own on your device.
+
+What Claude sends to Baton:
+
+- **Searches:** the project, repository, feature or bug names used to find existing tasks
+- **Task changes:** the titles, descriptions, checklist ticks and column moves you make
+- **Progress notes:** findings, decisions, blockers, changed files, pull request links and verification results logged against a task
+
+Baton stores these tasks and notes on its server. Claude reads tasks, checklists and earlier notes back from Baton when it needs them. Claude Code also saves tool calls and their results, including Baton data, in its local session logs under `~/.claude/projects/`.
 
 [Privacy](https://celladoresystems.com/plugins/privacy) · [Support](https://celladoresystems.com/plugins/support) · [Terms](https://celladoresystems.com/plugins/terms)
 
