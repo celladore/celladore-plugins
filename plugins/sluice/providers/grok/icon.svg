@@ -1,5 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#0c2a20"/>
-  <path d="M5 20.5h22M5 25.5h22" stroke="#f2eee3" stroke-width="2.2" stroke-linecap="round"/>
-  <rect x="12.5" y="4.5" width="7" height="12" rx="1.5" fill="#c5dc5c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<radialGradient id="bg" cx="256" cy="300" r="330" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#17493a"/>
+<stop offset="1" stop-color="#0a231b"/>
+</radialGradient>
+<linearGradient id="gate" x1="0" y1="86" x2="0" y2="286" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#e9ff7a"/>
+<stop offset=".55" stop-color="#d3f43e"/>
+<stop offset="1" stop-color="#a9cc1c"/>
+</linearGradient>
+<linearGradient id="post" x1="0" y1="80" x2="0" y2="330" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#3b7763"/>
+<stop offset="1" stop-color="#1f4c3e"/>
+</linearGradient>
+<linearGradient id="w1" x1="70" y1="0" x2="442" y2="0" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#cfdccb"/>
+<stop offset=".5" stop-color="#fffdf4"/>
+<stop offset="1" stop-color="#cfdccb"/>
+</linearGradient>
+<radialGradient id="glow" cx="256" cy="312" r="150" gradientTransform="translate(0 200) scale(1 .36)" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#d3f43e" stop-opacity=".55"/>
+<stop offset="1" stop-color="#d3f43e" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<rect x="150" y="80" width="26" height="252" rx="10" fill="url(#post)"/>
+<rect x="336" y="80" width="26" height="252" rx="10" fill="url(#post)"/>
+<ellipse cx="256" cy="312" rx="150" ry="54" fill="url(#glow)"/>
+<rect x="194" y="94" width="124" height="190" rx="18" fill="#061710" opacity=".45"/>
+<rect x="194" y="86" width="124" height="190" rx="18" fill="url(#gate)"/>
+<rect x="212" y="138" width="88" height="8" rx="4" fill="#7f9c10" opacity=".55"/>
+<rect x="212" y="216" width="88" height="8" rx="4" fill="#7f9c10" opacity=".55"/>
+<rect x="206" y="94" width="100" height="6" rx="3" fill="#fff" opacity=".55"/>
+<path d="M78 350q30-20 60 0t60 0 60 0 60 0 60 0 56 0" fill="none" stroke="url(#w1)" stroke-width="28" stroke-linecap="round"/>
+<path d="M78 412q30-20 60 0t60 0 60 0 60 0 60 0 56 0" fill="none" stroke="url(#w1)" stroke-width="28" stroke-linecap="round" opacity=".55"/>
 </svg>

@@ -1,45 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="7" fill="#09090b"/>
-  <defs>
-    <linearGradient id="batonGlow" x1="5" y1="27" x2="27" y2="5" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stopColor="#ea580c" />
-      <stop offset="45%" stopColor="#f59e0b" />
-      <stop offset="100%" stopColor="#fde047" />
-    </linearGradient>
-    <linearGradient id="batonFlame" x1="18" y1="12" x2="29" y2="2" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stopColor="#f59e0b" />
-      <stop offset="50%" stopColor="#fb923c" />
-      <stop offset="100%" stopColor="#ef4444" />
-    </linearGradient>
-    <radialGradient id="tipGlow" cx="23" cy="9" r="8" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stopColor="#fef08a" stopOpacity="0.75" />
-      <stop offset="40%" stopColor="#f59e0b" stopOpacity="0.3" />
-      <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
-    </radialGradient>
-  </defs>
-
-  <!-- Ambient Glow -->
-  <circle cx="23" cy="9" r="8" fill="url(#tipGlow)" />
-
-  <!-- Relay Baton -->
-  <rect
-    x="6.5"
-    y="18.5"
-    width="20"
-    height="6.5"
-    rx="3.25"
-    transform="rotate(-45 6.5 18.5)"
-    fill="url(#batonGlow)"
-  />
-
-  <!-- Grip Rings -->
-  <line x1="12" y1="16.5" x2="16.5" y2="21" stroke="#09090b" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.4"/>
-  <line x1="13" y1="15.5" x2="17.5" y2="20" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-opacity="0.8"/>
-
-  <line x1="16" y1="12.5" x2="20.5" y2="17" stroke="#09090b" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.4"/>
-  <line x1="17" y1="11.5" x2="21.5" y2="16" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-opacity="0.8"/>
-
-  <!-- Forward Flare / Spark -->
-  <path d="M22.5 9.5 C24.5 7.5 27 5 28 2.5 C26 4.5 23.5 6.5 21.5 8 Z" fill="url(#batonFlame)"/>
-  <circle cx="27.5" cy="3.5" r="1.2" fill="#fffbeb"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<radialGradient id="bg" cx="256" cy="256" r="350" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#1b5565"/>
+<stop offset=".55" stop-color="#0b2a38"/>
+<stop offset="1" stop-color="#051019"/>
+</radialGradient>
+<linearGradient id="g" x1="81.0" y1="0" x2="431.0" y2="0" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#ff8f1f"/>
+<stop offset=".28" stop-color="#ffbb45"/>
+<stop offset=".5" stop-color="#ffe9b5"/>
+<stop offset=".74" stop-color="#7fe0d8"/>
+<stop offset="1" stop-color="#27b9cf"/>
+</linearGradient>
+<linearGradient id="v" x1="0" y1="200.0" x2="0" y2="312.0" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#fff" stop-opacity=".25"/>
+<stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+<stop offset="1" stop-color="#06222b" stop-opacity=".36"/>
+</linearGradient>
+<linearGradient id="a" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#ffc65a"/>
+<stop offset="1" stop-color="#ff8f1f"/>
+</linearGradient>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#7fe8ea"/>
+<stop offset="1" stop-color="#1fa9c2"/>
+</linearGradient>
+<radialGradient id="h" cx="256" cy="256" r="157.5" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#fff0c4" stop-opacity=".45"/>
+<stop offset="1" stop-color="#fff0c4" stop-opacity="0"/>
+</radialGradient>
+<clipPath id="c">
+<rect x="81.0" y="200.0" width="350.0" height="112.0" rx="56.0"/>
+</clipPath>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="256" cy="256" r="157.5" fill="url(#h)"/>
+<g transform="rotate(-45 256 256)" fill="none">
+<rect x="70.5" y="214.0" width="350.0" height="112.0" rx="56.0" fill="#01070b" opacity=".4"/>
+<rect x="81.0" y="200.0" width="350.0" height="112.0" rx="56.0" fill="url(#g)"/>
+<rect x="81.0" y="200.0" width="350.0" height="112.0" rx="56.0" fill="url(#v)"/>
+<path d="M130.0 221.0H378.5" stroke="#fff" stroke-width="12.25" stroke-linecap="round" opacity=".6"/>
+<path d="M163.25 294.5V200.0" stroke="#06222b" stroke-width="29.75" opacity=".28" stroke-linecap="round" clip-path="url(#c)"/>
+<path d="M175.5 292.75V123.0" stroke="#f6fdfd" stroke-width="28.0" stroke-linecap="round"/>
+<circle cx="175.5" cy="123.0" r="47.25" fill="#01070b" opacity=".35" transform="translate(-8.75 8.75)"/>
+<circle cx="175.5" cy="123.0" r="47.25" fill="url(#a)" stroke="#f6fdfd" stroke-width="13.12"/>
+<path d="M324.25 217.5V312.0" stroke="#06222b" stroke-width="29.75" opacity=".28" stroke-linecap="round" clip-path="url(#c)"/>
+<path d="M336.5 219.25V389.0" stroke="#f6fdfd" stroke-width="28.0" stroke-linecap="round"/>
+<circle cx="336.5" cy="389.0" r="47.25" fill="#01070b" opacity=".35" transform="translate(-8.75 8.75)"/>
+<circle cx="336.5" cy="389.0" r="47.25" fill="url(#b)" stroke="#f6fdfd" stroke-width="13.12"/>
+<path transform="rotate(45 256.0 256.0)" d="M256.0 205.25Q265.13 246.87 306.75 256.0Q265.13 265.13 256.0 306.75Q246.87 265.13 205.25 256.0Q246.87 246.87 256.0 205.25Z" fill="#fff"/>
+</g>
 </svg>
