@@ -9,6 +9,9 @@ import sys
 from io import BytesIO
 from zipfile import ZipFile, ZipInfo, ZIP_STORED
 
+import google_baton_packages
+from build_baton_openai_draft_zip import checked_documents as check_openai_draft
+
 ROOT = Path(__file__).resolve().parents[1]
 HOSTS = ("claude", "codex", "grok", "gemini")
 CONFIG = json.loads((ROOT / "tooling/products.json").read_text(encoding="utf-8"))["products"]
@@ -222,6 +225,15 @@ def main() -> int:
     for path, document in marketplace_documents().items():
         content = (json.dumps(document, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
         write_or_check(path, content, action == "check", drift)
+    # Google has an additional native Antigravity package for Baton only.
+    # The OpenAI compatibility view is validated here but no archive is emitted.
+    try:
+        if action == "build":
+            google_baton_packages.build()
+        google_baton_packages.check()
+        check_openai_draft()
+    except (ValueError, OSError, TypeError, KeyError) as exc:
+        errors.append(f"Baton distribution draft check failed: {exc}")
     if action == "check":
         for product, settings in CONFIG.items():
             validate_product(product, settings, errors)

@@ -14,7 +14,7 @@ class BatonGrokPackageTests(unittest.TestCase):
         proprietary = (ROOT / "LICENSE").read_text(encoding="utf-8")
         self.assertIn("Celladore Product Plugin — Proprietary License", proprietary)
         self.assertEqual((BATON / "common/LICENSE").read_text(encoding="utf-8"), proprietary)
-        for host in ("claude", "codex", "gemini"):
+        for host in ("claude", "codex", "gemini", "antigravity"):
             self.assertEqual((BATON / f"providers/{host}/LICENSE").read_text(encoding="utf-8"), proprietary)
         mit = (GROK / "LICENSE").read_text(encoding="utf-8")
         self.assertTrue(mit.startswith("MIT License\n\nCopyright (c) 2026 Celladore Systems\n"))
