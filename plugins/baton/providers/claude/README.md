@@ -38,7 +38,7 @@ The Code package and marketplace install are distinct from connected workspace a
 
 ## Available task tools
 
-The plugin discovers tools from the host; it does not bundle the entire Baton server catalog. The [current server source](https://github.com/celladore/baton/blob/b8f74870c618ae67cc70c92ea952cf98120cd430/backend/src/mcp/server.ts) has 116 MCP tools across all service roles. The per-user Claude OAuth lane has a maximum of 26, as shown below:
+The plugin discovers tools from the host; it does not bundle the entire Baton server catalog. The server catalog, audited as of 29 December 2026, has 116 MCP tools across all service roles. The per-user Claude OAuth lane has a source-defined maximum of 26, as shown below:
 
 | Capability | Scope and tools |
 | --- | --- |
