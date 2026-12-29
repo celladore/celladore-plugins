@@ -1,6 +1,7 @@
 """Build and validate Celladore's provider packages and marketplace manifests."""
 
 from argparse import ArgumentParser
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -11,7 +12,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_STORED
 ROOT = Path(__file__).resolve().parents[1]
 HOSTS = ("claude", "codex", "grok", "gemini")
 CONFIG = json.loads((ROOT / "tooling/products.json").read_text(encoding="utf-8"))["products"]
-IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ttf", ".otf", ".woff", ".woff2"}
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ttf", ".otf", ".woff", ".woff2", ".ico", ".bmp", ".avif", ".tif", ".tiff", ".eot"}
 
 
 def mappings(product: str, settings: dict):
@@ -145,6 +146,19 @@ def validate_product(product: str, settings: dict, errors: list[str]):
     extra_images = [p for p in claude.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES and p != icon]
     if extra_images:
         errors.append(f"{product}: unexpected Claude images/fonts: {extra_images}")
+    # A directory-update candidate must preserve every image/font from the
+    # exact currently serving package until a separately reviewed asset change.
+    if baseline := settings.get("claudeDirectoryAssetBaseline"):
+        actual_assets = {
+            p.relative_to(claude).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in claude.rglob("*")
+            if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
+        }
+        if actual_assets != baseline["sha256"]:
+            errors.append(
+                f"{product}: Claude directory asset set differs from serving "
+                f"commit {baseline['servingCommit']}"
+            )
     if settings["claudeSkills"] == "local" and not list((claude / "skills").glob("*/SKILL.md")):
         errors.append(f"{product}: local Claude skills are missing")
     if settings.get("claudeCommands") == "local" and not list((claude / "commands").glob("*.md")):

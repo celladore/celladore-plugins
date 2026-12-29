@@ -24,7 +24,7 @@ Or from a shell, in Claude Code versions supporting the one-step marketplace opt
 claude plugin install celladore-baton-taskgraph --marketplace celladore/celladore-plugins
 ```
 
-Reload plugins or start a new session, then open `/mcp` and select the Baton connection. The custom marketplace is distinct from Claude's official plugin directory; installation here does not imply directory approval.
+Reload plugins or start a new session, then open `/mcp` and select the Baton connection. Baton also has a published Community listing in Claude's official plugin directory. Directory versions are reviewed separately; the custom marketplace may contain a different version.
 
 ## Sign-in and access
 
@@ -38,7 +38,7 @@ The Code package and marketplace install are distinct from connected workspace a
 
 ## Data
 
-The plugin talks only to the Baton MCP server above and the Celladore sign-in page. It runs no local code and keeps no data of its own on your device.
+The plugin talks to the Baton MCP server above and uses the Identity issuer advertised by that server for sign-in. It runs no local code and keeps no data of its own on your device.
 
 What Claude sends to Baton:
 
