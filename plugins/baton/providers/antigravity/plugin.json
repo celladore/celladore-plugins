@@ -1,0 +1,26 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "baton",
+  "displayName": "Baton",
+  "version": "0.2.8",
+  "description": "Prepare evidence-backed task coordination and handoff guidance. Connected Baton access is planned and requires separate authorization.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Prepare a Baton-style task handoff checklist without connecting to a service",
+    "Check whether an already authorized Baton connection is available; do not change tasks"
+  ],
+  "author": {
+    "name": "Celladore Systems",
+    "url": "https://celladoresystems.com"
+  },
+  "homepage": "https://baton.celladoresystems.com",
+  "repository": "https://github.com/celladore/celladore-plugins",
+  "license": "LicenseRef-Celladore-Proprietary",
+  "keywords": [
+    "baton",
+    "tasks",
+    "handoffs",
+    "evidence",
+    "coordination"
+  ]
+}
