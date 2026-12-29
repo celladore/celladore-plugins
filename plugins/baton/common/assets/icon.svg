@@ -2,19 +2,19 @@
   <rect width="32" height="32" rx="7" fill="#09090b"/>
   <defs>
     <linearGradient id="batonGlow" x1="5" y1="27" x2="27" y2="5" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stopColor="#ea580c" />
-      <stop offset="45%" stopColor="#f59e0b" />
-      <stop offset="100%" stopColor="#fde047" />
+      <stop offset="0%" stop-color="#ea580c" />
+      <stop offset="45%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#fde047" />
     </linearGradient>
     <linearGradient id="batonFlame" x1="18" y1="12" x2="29" y2="2" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stopColor="#f59e0b" />
-      <stop offset="50%" stopColor="#fb923c" />
-      <stop offset="100%" stopColor="#ef4444" />
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="50%" stop-color="#fb923c" />
+      <stop offset="100%" stop-color="#ef4444" />
     </linearGradient>
     <radialGradient id="tipGlow" cx="23" cy="9" r="8" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stopColor="#fef08a" stopOpacity="0.75" />
-      <stop offset="40%" stopColor="#f59e0b" stopOpacity="0.3" />
-      <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.75" />
+      <stop offset="40%" stop-color="#f59e0b" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
     </radialGradient>
   </defs>
 

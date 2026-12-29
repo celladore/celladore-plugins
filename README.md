@@ -51,3 +51,9 @@ repository URLs. A working custom-marketplace install is not an official
 directory approval, product sign-in, or entitlement. For Baton, the Claude Code
 package is installable; the connected independent-Identity onboarding path and
 Codex, Grok and Gemini release acceptance remain separate gates.
+
+The Baton standalone SVGs shared with Codex, Grok and Gemini use native SVG
+gradient attributes. They are outside the Claude directory package, whose sole
+image remains its byte-identical serving PNG. Correct standalone rendering
+and local package validation do not establish host-specific distribution,
+sign-in, entitlement, or official directory approval.
