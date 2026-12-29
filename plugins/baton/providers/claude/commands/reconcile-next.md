@@ -19,15 +19,15 @@ Use this command to reconcile one Baton ticket and produce a clean handoff state
 1. Do not implement code, touch infrastructure, or modify project source.
 2. Process exactly one ticket per session unless the user explicitly asks to continue.
 3. Confirm the ticket project and repository scope from its metadata before reviewing it.
-4. Check the signed-in user's current authorization and available tools before attempting any Baton write. If no connection is available, stop and explain the blocker. If read-only, prepare the handoff in the response; never claim it was logged.
+4. Check the signed-in user's current authorization and available tools before attempting any Baton write. If no connection is available, stop and explain the blocker. If read-only or denied, prepare the handoff in the response; never claim it was logged. A written note is not a structured handoff or an approval. Do not bypass missing capabilities.
 
 ## Reconciliation flow
 
 ### 1) Select the next ticket
 
-1. Run `task_check` for open work in the project implied by the current repository or user request. If the project is unclear, ask which project to reconcile.
-2. If a ticket ID is provided, run `get_task` for that ID and skip discovery.
-3. Pick the single highest-priority candidate and do not switch tickets until this one is closed out of this session.
+1. Resolve the project using `list_projects`; use its canonical UUID. For native OAuth, use `list_tasks` with `status: todo` and `status: inprogress` (or `search_tasks` for a named issue) to find open work. A separately authorized service connection may use `task_check` only when discovered. If the project or capability is unclear, stop and explain it.
+2. If a ticket ID is provided, run `get_task` for its full UUID. For a short ID, resolve it unambiguously within the visible project's task results first; do not pass the short ID to OAuth or probe another project.
+3. Pick the single highest-priority candidate among the results, read its current record and comment summary, and do not switch tickets until this one is closed out of this session.
 
 ### 2) Recheck session scope and project
 

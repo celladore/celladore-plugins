@@ -34,7 +34,21 @@ The MCP server's protected-resource metadata determines the active Identity issu
 
 For the first connection, verify that the MCP server is authenticated as your own user and use a read-only task lookup for a project you are authorized to see. If the server exposes only read operations or a sign-in fails, report the actual blocker and do not claim any write occurred. Never paste a password, token, static agent key or authorization code into chat.
 
-The Code package and marketplace install are distinct from connected workspace acceptance. Hosted claude.ai and Codex, Grok and Gemini have separate presenter and release requirements.
+The Code package and marketplace install are distinct from connected workspace acceptance. Hosted claude.ai uses a separate presenter and member-write activation; Codex, Grok and Gemini have their own presenter and release requirements.
+
+## Available task tools
+
+The plugin discovers tools from the host; it does not bundle the entire Baton server catalog. The [current server source](https://github.com/celladore/baton/blob/b8f74870c618ae67cc70c92ea952cf98120cd430/backend/src/mcp/server.ts) has 116 MCP tools across all service roles. The per-user Claude OAuth lane has a maximum of 26, as shown below:
+
+| Capability | Scope and tools |
+| --- | --- |
+| Read (14) | `baton.tasks.read`: `get_current_user`, `list_projects`, `list_tasks`, `list_my_tasks`, `search_tasks`, `what_is_next`, `get_task`, `list_comments`, `list_organizations`, `get_organization`, `list_portfolios`, `get_portfolio`, `get_hierarchy_rollup`, `list_hierarchy_tasks` |
+| Create (1) | `baton.tasks.create` plus current project task-write authority: `create_task` (strict idempotent title/description/priority/trace schema) |
+| Task changes (7) | `baton.tasks.write` plus project `tasks:write`: `update_task`, `move_task`, `task_done`, `add_checklist_item`, `complete_checklist_item`, `log_agent_message`, `add_comment` |
+| Leases (3) | `baton.tasks.write` plus project `leases:manage`: `acquire_task_lease`, `heartbeat_task_lease`, `release_task_lease` |
+| Evidence (1) | `baton.tasks.write` plus project `evidence:write`: `record_task_evidence` |
+
+Use the actual discovered catalog and current project grant. Listing a write tool does not prove permission for a particular task. Use full UUIDs returned by read tools for OAuth calls. The remaining service tools include project and organization administration, structured handoff/decision and approval workflows, evidence or lease status lookups, relation/source-link and reconciliation controls, planning and model-quality utilities. They are not available through the current Claude OAuth lane; use an authorized Baton web workflow where appropriate. Never substitute a service credential for a missing member capability. A note is not a structured handoff, and agent-recorded evidence is not human validation.
 
 ## Data
 
