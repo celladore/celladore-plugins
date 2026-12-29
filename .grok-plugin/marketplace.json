@@ -12,7 +12,8 @@
       "source": {
         "type": "local",
         "path": "./plugins/baton/providers/grok"
-      }
+      },
+      "license": "MIT"
     },
     {
       "name": "celladore-sluice",
