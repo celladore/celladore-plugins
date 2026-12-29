@@ -25,9 +25,10 @@ Use this command to reconcile one Baton ticket and produce a clean handoff state
 
 ### 1) Select the next ticket
 
-1. Resolve the project using `list_projects`; use its canonical UUID. For native OAuth, use `list_tasks` with `status: todo` and `status: inprogress` (or `search_tasks` for a named issue) to find open work. A separately authorized service connection may use `task_check` only when discovered. If the project or capability is unclear, stop and explain it.
-2. If a ticket ID is provided, run `get_task` for its full UUID. For a short ID, resolve it unambiguously within the visible project's task results first; do not pass the short ID to OAuth or probe another project.
-3. Pick the single highest-priority candidate among the results, read its current record and comment summary, and do not switch tickets until this one is closed out of this session.
+1. Resolve the project using `list_projects`; use its canonical UUID. If the project or capability is unclear, stop and explain it.
+2. **If a ticket ID is provided:** select only that exact ticket. Run `get_task` for its full UUID. For a short ID, resolve it unambiguously within the visible project's task results first, without restricting lookup to open work; do not pass the short ID to OAuth or probe another project. If the exact ticket cannot be resolved, read, or confirmed in the intended project, stop and explain the blocker. Never rank or substitute another ticket, even if another result has higher priority.
+3. **Only if no ticket ID is provided:** for native OAuth, use `list_tasks` with `status: todo` and `status: inprogress` (or `search_tasks` for a named issue) to find open work. A separately authorized service connection may use `task_check` only when discovered. Pick the single highest-priority candidate among the results; if no accessible candidate is found, stop and explain it.
+4. For either selection path, read the selected ticket's current record and comment summary using the available authorized read tools. If the record or required comments are unavailable, stop and explain the blocker. Do not switch tickets until this one is closed out of the session.
 
 ### 2) Recheck session scope and project
 
