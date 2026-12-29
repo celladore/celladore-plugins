@@ -19,6 +19,9 @@ def mappings(product: str, settings: dict):
     base = ROOT / "plugins" / product
     common = base / "common"
     for host in HOSTS:
+        if product == "baton" and host == "grok" and settings.get("grokLocalLicense") == "MIT":
+            # This provider copy alone has a separate license. Never copy it back to common.
+            continue
         yield common / "LICENSE", base / "providers" / host / "LICENSE"
     png = common / "assets/icon.png"
     yield png, base / "providers/claude/.claude-plugin/icon.png"
@@ -82,6 +85,12 @@ def marketplace_documents():
         "owner": {"name": "Celladore Systems"},
         "plugins": [],
     }
+    native_grok = {
+        "name": "celladore-grok-build",
+        "owner": {"name": "Celladore Systems"},
+        "metadata": {"description": "Prepared Celladore packages for native Grok Build review."},
+        "plugins": [],
+    }
     for product, settings in CONFIG.items():
         base = ROOT / "plugins" / product / "providers"
         c = json.loads((base / "claude/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
@@ -106,11 +115,22 @@ def marketplace_documents():
             "description": g["description"],
             "category": category.lower().replace(" ", "-"),
             "source": {"type": "local", "path": f"./plugins/{product}/providers/grok"},
+            **({"license": "MIT"} if product == "baton" and settings.get("grokLocalLicense") == "MIT" else {}),
         })
+        if product == "baton" and settings.get("grokNativeMarketplace"):
+            native = json.loads((base / "grok/.cursor-plugin/plugin.json").read_text(encoding="utf-8"))
+            native_grok["plugins"].append({
+                "name": native["name"],
+                "source": f"plugins/{product}/providers/grok",
+                "description": native["description"],
+                "version": native["version"],
+                "license": native["license"],
+            })
     return {
         ROOT / ".claude-plugin/marketplace.json": claude,
         ROOT / ".agents/plugins/marketplace.json": codex,
         ROOT / ".grok-plugin/marketplace.json": grok,
+        **({ROOT / ".cursor-plugin/marketplace.json": native_grok} if native_grok["plugins"] else {}),
     }
 
 
@@ -128,6 +148,17 @@ def validate_product(product: str, settings: dict, errors: list[str]):
             errors.append(f"{product}/{host}: repository points outside canonical source")
     if len(versions) != 1:
         errors.append(f"{product}: provider versions differ: {sorted(versions)}")
+    if product == "baton" and settings.get("grokLocalLicense") == "MIT":
+        grok = base / "providers/grok"
+        license_text = (grok / "LICENSE").read_text(encoding="utf-8")
+        portable = json.loads((grok / "plugin.json").read_text(encoding="utf-8"))
+        native = json.loads((grok / ".cursor-plugin/plugin.json").read_text(encoding="utf-8"))
+        if not license_text.startswith("MIT License\n\nCopyright (c) 2026 Celladore Systems\n"):
+            errors.append("baton/grok: missing separate MIT copyright/license")
+        if portable.get("license") != "MIT" or native.get("license") != "MIT":
+            errors.append("baton/grok: both manifest formats must denote MIT")
+        if any(portable.get(field) != native.get(field) for field in ("name", "version", "repository")):
+            errors.append("baton/grok: native/portable package identities differ")
     claude = base / "providers/claude"
     manifest = json.loads((claude / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
     icon = claude / ".claude-plugin/icon.png"
