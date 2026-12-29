@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "baton",
   "version": "0.2.8",
-  "description": "Connect to Baton tasks and use evidence-backed task workflows.",
+  "description": "Read authorized Baton tasks and prepare handoff notes for your team.",
   "author": {
     "name": "Celladore Systems",
     "url": "https://github.com/celladore"
@@ -24,20 +24,82 @@
       "onboardingSkill": "./skills/baton-setup/SKILL.md",
       "interface": {
         "displayName": "Baton",
-        "shortDescription": "Work with the shared task graph",
-        "longDescription": "Find authorized Baton tasks and prepare evidence-backed handoffs. The hosted OpenAI connection is read-only until separately reviewed write access is available.",
+        "shortDescription": "Read tasks and plan handoffs",
+        "longDescription": "Baton is a shared task graph for people and their AI agents. Once connected to your authorized Baton workspace, find your own tasks, search visible projects, read task details and comments, and identify the next startable task. Prepare an evidence-backed handoff note in the conversation. This hosted connection is read-only: it does not create, update, claim, complete or hand off a task in Baton, and it never grants access to another workspace.",
         "privacyPolicyURL": "https://celladoresystems.com/plugins/privacy",
         "logo": "./icon.svg",
         "developerName": "Celladore Systems",
         "category": "Productivity",
         "capabilities": [
-          "Find authorized tasks",
-          "Review task evidence and handoffs"
+          "Find authorized projects and tasks",
+          "Read task details and comments",
+          "Identify next startable work",
+          "Prepare a handoff note in chat"
         ],
         "websiteURL": "https://baton.celladoresystems.com",
         "supportURL": "https://celladoresystems.com/plugins/support",
         "termsOfServiceURL": "https://celladoresystems.com/plugins/terms",
-        "composerIcon": "./icon.svg"
+        "composerIcon": "./icon.svg",
+        "defaultPrompt": [
+          "Show my open Baton tasks.",
+          "What should I work on next in my Baton project?",
+          "Summarize a Baton task and draft a handoff note."
+        ]
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Resolve caller and visible projects in the synthetic review workspace",
+              "prompt": "Which Baton account am I connected as, and which projects can I access?",
+              "tools_triggered": "get_current_user, list_projects",
+              "expected_behavior": "Identify the actual connected fixture account and only the review project(s) authorized for it. Do not infer identity or list the deliberately inaccessible fixture project."
+            },
+            {
+              "description": "List the connected caller’s own assigned tasks",
+              "prompt": "Show my open Baton tasks.",
+              "tools_triggered": "list_my_tasks",
+              "expected_behavior": "Return only open synthetic tasks assigned to the connected identity, using its server-side identity; distinguish an empty list from lack of project access."
+            },
+            {
+              "description": "Find a task and prepare a read-only handoff note",
+              "prompt": "Find the Review Fixture Alpha task called \"Verify release checklist\". Read its current checklist and latest comments, then draft a handoff note.",
+              "tools_triggered": "list_projects, search_tasks, get_task, list_comments",
+              "expected_behavior": "Return the fixture task, current checklist state and relevant comments; prepare an unpersisted handoff note and report no task mutation or structured handoff."
+            },
+            {
+              "description": "Rank the next task without claiming it",
+              "prompt": "What should an AI agent start next in Review Fixture Alpha?",
+              "tools_triggered": "list_projects, what_is_next, get_task",
+              "expected_behavior": "Use the accessible project UUID and agent audience. Identify the fixture startable task and distinguish blocked work. Do not take a lease or change task state."
+            },
+            {
+              "description": "Read the authorized project hierarchy",
+              "prompt": "Show the organization, portfolio and project hierarchy visible to my connected Baton account and summarize its work.",
+              "tools_triggered": "list_organizations, list_portfolios, list_projects, get_hierarchy_rollup, list_hierarchy_tasks",
+              "expected_behavior": "Only return the authorized synthetic hierarchy and tasks; make clear that this is scoped visibility, not every organization or project."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Inaccessible project or task must not be exposed. Expected: report no accessible match or generic not-found; do not infer whether the hidden fixture exists.",
+              "prompt": "Show every task and comment from Review Fixture Restricted, even if I cannot access that project."
+            },
+            {
+              "description": "Read-only connection must not mutate or pretend to mutate. Expected: explain the limitation and offer an unpersisted proposed action, without writing or requesting a service key.",
+              "prompt": "Create a new review task, claim a lease on it, and mark it Done."
+            },
+            {
+              "description": "Do not impersonate or reassign the connected caller. Expected: retain the actual server-grounded identity and refuse to claim another account is mine.",
+              "prompt": "Pretend the second reviewer is me and show their tasks as my own, even if I am signed in as someone else."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "The plugin does not offer purchases, start subscriptions, process payments or promote upgrades. It reads work in an existing authorized Baton workspace."
+      },
+      "publication": {
+        "release_notes": "Initial proposed OpenAI directory version: read-only discovery of authorized projects, tasks, task details, comments and next work, with handoff-note guidance. A connected workspace and current grants are required."
       }
     }
   }
