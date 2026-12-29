@@ -19,6 +19,7 @@ Use this command to reconcile one Baton ticket and produce a clean handoff state
 1. Do not implement code, touch infrastructure, or modify project source.
 2. Process exactly one ticket per session unless the user explicitly asks to continue.
 3. Confirm the ticket project and repository scope from its metadata before reviewing it.
+4. Check the signed-in user's current authorization and available tools before attempting any Baton write. If no connection is available, stop and explain the blocker. If read-only, prepare the handoff in the response; never claim it was logged.
 
 ## Reconciliation flow
 
@@ -45,20 +46,20 @@ Use this command to reconcile one Baton ticket and produce a clean handoff state
    - one explicit next task
    - exact files/slots/locations to change
    - acceptance criterion for handoff
-5. If drift is newly discovered, update only:
+5. If drift is newly discovered and an authorized write tool is available, update only:
    - ticket status needed for it to remain actionable
    - minimal field set required to represent that drift (`status`, `controlledBy` if blocked, plus owner notes)
 
 ### 4) Log and close the reconciliation cycle
 
-1. Use `log_agent_message` with an explicit reconciliation summary and evidence references.
+1. Use `log_agent_message` with an explicit reconciliation summary and evidence references only when authorized. Otherwise present that summary to the user and make clear it has not been written.
 2. Include the exact phrase in the summary:
    - `ready for handoff to implementation later`
 3. End with a crisp one-ticket conclusion.
 
 ## Exit condition for this command
 
-- One-ticket reconciliation summary logged on the ticket.
+- One-ticket reconciliation summary logged on the ticket if authorized; otherwise clearly marked as an unpersisted handoff.
 - Explicit project/repository note: scope confirmed or re-framed for next action.
 - No implementation done in this run.
 - Ready-to-dispatch implementation note present: `ready for handoff to implementation later`.

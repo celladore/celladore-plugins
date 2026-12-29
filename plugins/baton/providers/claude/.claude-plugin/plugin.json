@@ -2,7 +2,7 @@
   "name": "celladore-baton-taskgraph",
   "displayName": "Celladore Baton Task Graph",
   "version": "0.2.7",
-  "description": "Connect Claude to Baton's authorized task graph and use evidence-backed task workflows.",
+  "description": "Connect Claude Code to invite-only Baton workspaces and use evidence-backed task workflows where your current grants permit.",
   "author": {
     "name": "Celladore Systems",
     "url": "https://github.com/celladore"

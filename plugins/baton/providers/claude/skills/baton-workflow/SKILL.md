@@ -5,7 +5,7 @@ description: Use whenever the Baton MCP tools are available and you start, hand 
 
 # Working with Baton
 
-Baton is Celladore's shared task graph: Organisation, then Portfolio, then Project, then Task, shown as a Kanban board that humans and agents both use. The tools from this plugin's `baton` MCP server read and write that graph directly.
+Baton is Celladore's shared task graph: Organisation, then Portfolio, then Project, then Task, shown as a Kanban board that humans and agents both use. Authorized tools from the `baton` MCP server read that graph and, where both the host and current Baton grants permit it, write to it. If no connection or only read access is available, report the boundary rather than substitute a credential.
 
 ## Before meaningful work
 

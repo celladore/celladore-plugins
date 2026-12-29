@@ -1,27 +1,40 @@
 # Celladore Baton Task Graph for Claude
 
-Baton is Celladore's shared task graph for teams and their AI agents. This plugin connects Claude to Baton so you can find your next task, claim it, record progress and close it with evidence, without leaving the conversation.
+Baton is Celladore's shared task graph for people and external AI agents. The Claude Code package provides a hosted MCP connection and task workflows. With an authorized Baton workspace and the required current grants, you can find tasks, record progress and evidence, and hand work off from your conversation. Installing the package does not create an account, workspace, grant or subscription.
 
 ## What's included
 
 - **Baton MCP server:** the hosted server at https://mcp.baton.celladoresystems.com/mcp
-- **baton-workflow skill:** keeps your work visible in Baton and stops a task being closed without evidence
+- **baton-workflow skill:** guides you to record work and evidence before claiming completion
 - **baton-setup skill:** checks the connection and helps you sign in
-- **Commands:** `/celladore-baton-taskgraph:next` shows the next task you can start, and `/celladore-baton-taskgraph:reconcile-next` reconciles one task and leaves a handoff without changing code
+- **Commands:** `/celladore-baton-taskgraph:next` finds a startable task without claiming it; `/celladore-baton-taskgraph:reconcile-next` reviews one task and records a handoff only when authorized write tools are available, without changing repository code
 
 ## Install
 
-In Claude Code, run:
+From a Claude Code session, add the public Celladore marketplace, then install:
 
 ```
-/plugin install celladore-baton-taskgraph --marketplace celladore/celladore-plugins
+/plugin marketplace add celladore/celladore-plugins
+/plugin install celladore-baton-taskgraph@celladore
 ```
 
-Then run `/mcp` and sign in to Baton.
+Or from a shell, in Claude Code versions supporting the one-step marketplace option:
+
+```sh
+claude plugin install celladore-baton-taskgraph --marketplace celladore/celladore-plugins
+```
+
+Reload plugins or start a new session, then open `/mcp` and select the Baton connection. The custom marketplace is distinct from Claude's official plugin directory; installation here does not imply directory approval.
 
 ## Sign-in and access
 
-You sign in with your own Celladore account (OAuth with PKCE). What you can see and change depends on the permissions your Baton workspace gives you. The plugin holds no credentials.
+Access to hosted Baton is by invitation and requires a verified sign-in and active Baton grants. Complete the OAuth sign-in in your browser yourself. The native package uses the public `celladore-claude-code` client, S256 PKCE, and loopback callback port 32403; it contains no client secret or shared agent key.
+
+The MCP server's protected-resource metadata determines the active Identity issuer. The existing connection currently advertises `https://identity.mystira.app/`; migration to independent Celladore Identity is not yet verified. Do not replace that issuer or use the hosted claude.ai client's credentials as a workaround. The native Claude Code package's configured read/create/write scope request is a ceiling, not a grant. Public discovery may intentionally expose read only; the server checks your identity, local membership and applicable permissions on every task operation.
+
+For the first connection, verify that the MCP server is authenticated as your own user and use a read-only task lookup for a project you are authorized to see. If the server exposes only read operations or a sign-in fails, report the actual blocker and do not claim any write occurred. Never paste a password, token, static agent key or authorization code into chat.
+
+The Code package and marketplace install are distinct from connected workspace acceptance. Hosted claude.ai and Codex, Grok and Gemini have separate presenter and release requirements.
 
 ## Data
 

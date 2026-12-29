@@ -45,6 +45,9 @@ distribution from this multi-product repository is a later decision.
   `claude plugin validate ./plugins/<product>/providers/claude` before
   opening a PR.
 
-The three former product plugin repositories remain available while existing
-directory submissions are resolved. Make new source changes here so the
-package maps and host metadata do not diverge.
+The imported repositories above are historical provenance. Use this canonical
+repository as the marketplace/install source rather than relying on former
+repository URLs. A working custom-marketplace install is not an official
+directory approval, product sign-in, or entitlement. For Baton, the Claude Code
+package is installable; the connected independent-Identity onboarding path and
+Codex, Grok and Gemini release acceptance remain separate gates.
