@@ -122,10 +122,13 @@ async function waitFile(expect) {
 // Observe only process IDs returned by the exact native browser's own
 // loopback DevTools session. The renderer may be reparented across PID
 // namespaces, so traversing Linux child lists alone is not reliable.
-// This is not a sandbox certification; any explicit disable flag stops UI.
-let sandboxDisableObserved=false;
+// This is not a sandbox certification. Same rule as the Windows smoke: a
+// browser-wide sandbox-disable flag is a hard stop; vendor-created renderer
+// flags (Electron adds them for renderers the app runs without a sandbox) are
+// recorded, never presented as a safety assurance.
+let browserSandboxDisableObserved=false;
 async function inspectNativeRenderers(rootPid) {
-  if(sandboxDisableObserved) throw Error('Native sandbox-disable process flag was observed');
+  if(browserSandboxDisableObserved) throw Error('Explicit browser-wide sandbox-disable flag observed; refusing UI');
   const version=await fetch(origin+'/json/version',{signal:AbortSignal.timeout(2000)}).then(r=>{
     if(!r.ok)throw Error('Native browser version query failed');
     return r.json();
@@ -147,16 +150,17 @@ async function inspectNativeRenderers(rootPid) {
       // both whitespace and NUL boundaries rather than exact argv tokens.
       const args=fs.readFileSync('/proc/'+pid+'/cmdline','utf8');
       if(!args.replace(/\0/g,'').trim())throw Error('Native process arguments unavailable');
-      if(/(?:^|[\s\0])--(?:no-sandbox|disable-(?:setuid|seccomp-filter|namespace)-sandbox)(?=$|[\s\0=])/.test(args)){
-        sandboxDisableObserved=true;
-        throw Error('Native sandbox-disable process flag was observed');
+      const vendorDisableFlagObserved=/(?:^|[\s\0])--(?:no-sandbox|disable-(?:setuid|seccomp-filter|namespace)-sandbox)(?=$|[\s\0=])/.test(args);
+      if(pid===rootPid&&vendorDisableFlagObserved){
+        browserSandboxDisableObserved=true;
+        throw Error('Explicit browser-wide sandbox-disable flag observed; refusing UI');
       }
       if(entry.type!=='renderer')continue;
       // Renderer type comes from the verified owned browser's process list.
       const status=fs.readFileSync('/proc/'+pid+'/status','utf8');
       const number=key=>Number(status.match(new RegExp('^'+key+':\\s+(\\d+)','m'))?.[1]);
       const ns=status.match(/^NSpid:\s+([0-9\s]+)$/m)?.[1].trim().split(/\s+/);
-      renderers.push({runnerUid:number('Uid')===process.getuid(),
+      renderers.push({vendorDisableFlagObserved,runnerUid:number('Uid')===process.getuid(),
         noNewPrivileges:number('NoNewPrivs')===1,seccompFilter:number('Seccomp')===2,
         nestedPidNamespace:!!ns&&ns.length>1});
     } catch(error) {
@@ -172,7 +176,7 @@ async function inspectNativeRenderers(rootPid) {
 async function reportNativeRendererPhase(label){
   const observed=await wait('actual native renderer process flags '+label,()=>inspectNativeRenderers(child.pid));
   const established=observed.every(r=>r.noNewPrivileges&&r.seccompFilter&&r.nestedPidNamespace);
-  console.log('Native renderer observation '+label+': '+JSON.stringify({observed,namespaceAndSeccompEstablished:established,explicitDisableFlag:false}));
+  console.log('Native renderer observation '+label+': '+JSON.stringify({observed,namespaceAndSeccompEstablished:established,browserDisableFlag:false}));
   if(!established)console.log('Vendor-default renderer namespace/seccomp proof not established; no renderer security assurance claimed.');
 }
 
