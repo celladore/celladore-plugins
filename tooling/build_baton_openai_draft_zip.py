@@ -150,6 +150,6 @@ if __name__ == "__main__":
     cli = ArgumentParser(description=__doc__)
     cli.add_argument("--output", type=Path, required=True)
     args = cli.parse_args()
-    print("DRAFT ONLY â€” not ready for submission:", args.output)
+    print("DRAFT ONLY — not ready for submission:", args.output)
     for name in build(args.output):
         print(name)
