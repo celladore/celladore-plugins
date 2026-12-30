@@ -107,6 +107,19 @@ class Session {
   }
   async contains(text){await wait('visible text '+text,async()=> (await this.body()).includes(text));}
 }
+// The Settings window of the same spawned app: exactly one loopback page
+// titled "Settings - ..." whose document is Obsidian's settings view.
+async function settingsWindow(requireView=true) {
+  const response=await fetch(origin+'/json/list',{signal:AbortSignal.timeout(2000)});
+  assert.ok(response.ok);
+  const found=(await response.json()).filter(t=>t.type==='page'&&t.url==='about:blank'&&/^Settings - /.test(t.title)&&
+    /^ws:\/\/127\.0\.0\.1:9229\/devtools\/page\/[A-Za-z0-9]+$/.test(t.webSocketDebuggerUrl));
+  if(!requireView)return found.length>0;
+  if(found.length!==1)return null;
+  const s=await Session.connect(found[0]);
+  if(await s.evaluate(()=>!!document.querySelector('.vertical-tab-nav-item')))return s;
+  s.close();return null;
+}
 async function pageWith(predicate) {
   for(const target of await targets()){
     const s=await Session.connect(target);
@@ -122,20 +135,28 @@ async function command(name){
   await wait('command palette',()=>cdp.point('.prompt input',null));
   console.log('Command palette open for '+name);
   await cdp.field('input',name,'.prompt');
-  // Run the command only when the palette's own highlighted suggestion is
-  // exactly it (its text can include a hotkey hint, so read its title).
-  const selected=await wait('highlighted command '+name,()=>cdp.evaluate(name=>{
-    const el=document.querySelector('.prompt .suggestion-item.is-selected');
-    return !!el&&(el.querySelector('.suggestion-title')??el).innerText.trim().replace(/\s+/g,' ')===name;
-  },name),8000).catch(()=>false);
-  if(selected){
+  // A suggestion's title can hold a plugin prefix in its own element (shown
+  // as "Prefix: name" by CSS) and a hotkey hint beside it, so rebuild it.
+  const find=()=>cdp.evaluate(name=>{
+    const titleOf=item=>{
+      const title=item.querySelector('.suggestion-title')??item;
+      const prefix=title.querySelector('.suggestion-prefix');
+      const rest=[...title.childNodes].filter(n=>n!==prefix).map(n=>n.textContent).join('');
+      return ((prefix?prefix.textContent.trim()+': ':'')+rest).trim().replace(/\s+/g,' ');
+    };
+    const matches=[...document.querySelectorAll('.prompt .suggestion-item')].filter(e=>titleOf(e)===name);
+    if(matches.length!==1)return null;
+    const r=matches[0].getBoundingClientRect();
+    return {selected:matches[0].classList.contains('is-selected'),x:r.x+r.width/2,y:r.y+r.height/2};
+  },name);
+  const found=await wait('unique visible command '+name,find,8000);
+  if(found.selected){
     await cdp.key('Enter','Enter');
     const closed=await wait('command palette closed',()=>cdp.evaluate(()=>!document.querySelector('.prompt')),3000).catch(()=>false);
     console.log('Command '+name+' run by Enter; palette closed: '+closed);
     if(closed)return;
   }
-  const point=await wait('unique visible command '+name,async()=>
-    (await cdp.point('.suggestion-title',name,'.prompt'))??(await cdp.point('.suggestion-item',name,'.prompt')));
+  const point={x:found.x,y:found.y};
   await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
   await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});
   await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
@@ -210,20 +231,33 @@ async function main(){
   // The profile gear is hidden until hover on a fresh hosted profile; use
   // the app's own Open settings command from the real command palette.
   await command('Open settings');
-  await cdp.click('.vertical-tab-nav-item','Community plugins');
-  await cdp.click('button','Turn on community plugins');
-  await wait('local Baton candidate',async()=> (await cdp.body()).includes('Local task-link and draft workbench'));
-  const toggle=await cdp.evaluate(()=>{
-    const row=[...document.querySelectorAll('.setting-item')].filter(e=>e.querySelector('.setting-item-name')?.innerText.trim()==='Baton');
+  // Obsidian 1.16 opens Settings in its own app window (an about:blank
+  // child page of the same app), not as a modal in the vault page.
+  const settings=await wait('native settings window',settingsWindow,15000);
+  await settings.click('.vertical-tab-nav-item','Community plugins');
+  // Obsidian 1.16 labels this "Exit Restricted mode" (older: "Turn on community plugins").
+  const enable=await wait('community plugins enable control',async()=>
+    (await settings.point('button','Exit Restricted mode'))??(await settings.point('button','Turn on community plugins')));
+  for(const type of ['mouseMoved','mousePressed','mouseReleased'])
+    await settings.send('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...enable});
+  await wait('local Baton candidate',async()=> (await settings.body()).includes('Local task-link and draft workbench'));
+  const toggle=await settings.evaluate(()=>{
+    // 1.16 shows the installed plugin's name with its version and author.
+    const row=[...document.querySelectorAll('.setting-item')].filter(e=>/^Baton(\s+v\S+)?(\s+By Celladore Systems)?$/.test((e.querySelector('.setting-item-name')?.innerText??'').trim().replace(/\s+/g,' ')));
     if(row.length!==1)return null;
     const t=row[0].querySelector('.checkbox-container');if(!t)return null;
     const r=t.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};
   });
   assert.ok(toggle,'Exactly one local Baton enable toggle must be present');
-  await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...toggle});
-  await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...toggle});
+  await settings.send('Input.dispatchMouseEvent',{type:'mouseMoved',...toggle});
+  await settings.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...toggle});
+  await settings.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...toggle});
   await wait('only Baton enabled',()=>JSON.stringify(JSON.parse(fs.readFileSync(path.join(vault,'.obsidian','community-plugins.json'),'utf8')))==='["celladore-baton"]');
-  await cdp.key('Escape','Escape');
+  // The Settings window ignores Escape; close it with its own title bar control.
+  // Its renderer frame goes away mid-click, so the click may not be acknowledged.
+  await settings.click('.titlebar-button','Close window').catch(error=>console.log('Settings window close click ended: '+error.message));
+  await wait('native settings window closed',async()=>!(await settingsWindow(false)),10000);
+  settings.close();
   await cdp.click('.nav-file-title-content','Synthetic-note');
   await command('Baton: Link selected note to a Baton task');
   await cdp.contains('Link note to Baton task');
@@ -252,8 +286,16 @@ async function main(){
   passed('actual native status UI is explicitly disconnected');
   await command('Baton: Open Baton workbench');
   await cdp.contains('Disconnected | Personal Space only | Local draft mode');
-  await cdp.click('button','Start synthetic sample workspace');
-  await cdp.contains('SYNTHETIC');
+  // The workbench view re-renders while it settles, which can replace the
+  // button under a click; press it again until the synthetic sample shows.
+  await wait('synthetic sample workspace started',async()=>{
+    if((await cdp.body()).includes('SYNTHETIC'))return true;
+    const point=await cdp.point('button','Start synthetic sample workspace');
+    if(point)for(const type of ['mouseMoved','mousePressed','mouseReleased'])
+      await cdp.send('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...point});
+    await delay(800);
+    return (await cdp.body()).includes('SYNTHETIC');
+  });
   await reportNativeRendererPhase('workbench');
   passed('actual native workbench loaded with synthetic-only status');
   assert.equal(fs.readFileSync(first,'utf8'),saved);
