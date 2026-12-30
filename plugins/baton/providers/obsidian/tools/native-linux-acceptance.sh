@@ -19,9 +19,13 @@ echo "e9423adc37eda5fd60abb335a4c3b5e008c204ec90dfb59b7ab68dc557bcaeaf  $work/ob
 # in this disposable standard VM only, preserving the vendor sandbox helper.
 # GitHub-hosted runners provide passwordless sudo for tool installation.
 sudo apt-get install --yes --no-install-recommends "$work/obsidian.deb"
-[[ "$(dpkg-query -W -f='${Version}' obsidian)" == 1.16.2 ]]
-[[ -x /opt/Obsidian/obsidian ]]
-[[ "$(stat -c '%u:%a' /opt/Obsidian/chrome-sandbox)" == 0:4755 ]]
+installed="$(dpkg-query -W -f='${Version}' obsidian)"
+echo "Installed official package version: $installed"
+[[ "$installed" == 1.16.2 ]] || { echo "Unexpected package version" >&2; exit 1; }
+[[ -x /opt/Obsidian/obsidian ]] || { echo "Installed Obsidian executable absent" >&2; exit 1; }
+installed_sandbox="$(stat -c '%u:%a' /opt/Obsidian/chrome-sandbox)"
+echo "Vendor-installed sandbox helper owner:mode $installed_sandbox"
+[[ "$installed_sandbox" == 0:4755 ]] || { echo "Vendor sandbox helper did not meet expected intact mode; refusing launch" >&2; exit 1; }
 [[ "$(id -u)" != 0 ]]
 # If needed, get the distribution's native keyboard utility without installing
 # system-wide packages, changing OS permissions, or using sudo.

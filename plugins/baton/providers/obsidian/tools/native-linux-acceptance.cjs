@@ -178,6 +178,7 @@ async function main(){
   passed('actual native status UI is explicitly disconnected');
   await command('Baton: Open Baton workbench');
   await cdp.contains('Disconnected | Personal Space only | Local draft mode');
+  await cdp.click('button','Start synthetic sample workspace');
   await cdp.contains('SYNTHETIC');
   passed('actual native workbench loaded with synthetic-only status');
   assert.equal(fs.readFileSync(first,'utf8'),saved);
