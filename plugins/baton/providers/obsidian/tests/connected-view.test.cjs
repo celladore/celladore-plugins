@@ -42,3 +42,32 @@ test('compiled connected workflow fixture requires explicit selected project, ty
  assert.equal(m.contentEl.find('button','Preview title-only task').disabled,true);
  m.close();
 });
+test('expired local preview is rejected, not trapped in receipt-only screen',async()=>{
+ let now=1000,writes=0;
+ const session=await ConnectedSession.open({...disabledPersonalSync,getSession:async()=>({...binding,tokenExpiresAt:new Date(300000).toISOString()}),
+ listProjects:async()=>({items:[{id:projectId,name:'Synthetic project',status:'active'}],nextOffset:null}),
+ create:async()=>{writes++;return null;}},()=>now);
+ const m=new ConnectedWorkflowModal({},session);m.open();
+ m.contentEl.find('button','Load current personal projects').fire();
+ (await wait(()=>m.contentEl.find('button','Synthetic project ('+projectId+')'))).fire();
+ const field=await wait(()=>m.contentEl.find('label','New task title (typed explicitly, not copied from notes)'));field.children[0].value='Synthetic title';
+ m.contentEl.find('button','Preview title-only task').fire();
+ const confirm=await wait(()=>m.contentEl.find('button','Confirm this exact remote action'));
+ now=122000;confirm.fire();
+ await wait(()=>m.contentEl.find('p','Preview expired or current local approval unavailable. Nothing sent. Review again.'));
+ assert.equal(writes,0);assert.equal(m.contentEl.find('button','Read exact receipt (no retry)'),undefined);
+ assert.equal(m.contentEl.find('button','Preview title-only task').disabled,false);m.close();
+});
+test('connected selection follows explicit cursor and redacts confidential data on close',async()=>{
+ const fetched=[];
+ const port={...disabledPersonalSync,getSession:async()=>binding,listProjects:async q=>{
+  fetched.push(q.offset);return q.offset===20?{items:[{id:projectId,name:'Synthetic second page',status:'active'}],nextOffset:null}:{items:[],nextOffset:20};
+ }};
+ const session=await ConnectedSession.open(port),m=new ConnectedWorkflowModal({},session);m.open();
+ m.contentEl.find('button','Load current personal projects').fire();
+ (await wait(()=>m.contentEl.find('button','Next project page'))).fire();
+ await wait(()=>m.contentEl.find('button','Synthetic second page ('+projectId+')'));
+ assert.deepEqual(fetched,[0,20]);session.close();
+ assert.ok(m.contentEl.find('p','Current session unavailable. Previously displayed remote data was cleared. Reopen only after current authorization.'));
+ assert.equal(m.contentEl.find('button','Synthetic second page ('+projectId+')'),undefined);m.close();
+});

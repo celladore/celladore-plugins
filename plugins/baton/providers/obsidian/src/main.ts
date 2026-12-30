@@ -8,6 +8,7 @@ import {VIEW,WorkbenchState,WorkbenchView,MappingModal,LocalDraftModal,selected,
 import {disabledReader} from './reader';
 import {LocalArchive} from './vault-archive';
 import {ConnectedWorkflowModal} from './connected-view';
+import {ConnectedWritebackModal} from './connected-writeback';
 
 class LinkModal extends Modal {
   private planned:MappingPlan|null = null;
@@ -119,6 +120,9 @@ export default class BatonObsidianPlugin extends Plugin {
         }
         new LinkModal(this.app,{view,file:view.file,path:view.file.path,editor,original:editor.getValue()},this.state).open();
       }});
+    this.addCommand({id:'connected-status-writeback',name:'Refresh linked status (connection unavailable)',editorCallback:(editor,view)=>{
+      const s=selected(editor,view);if(s)new ConnectedWritebackModal(this.app,s,this.state,null).open();
+    }});
     this.addCommand({id:'preview-linked-task',name:'Preview linked Baton task status',
       editorCallback:(editor,view)=>{
         if(!(view instanceof MarkdownView)||!(view.file instanceof TFile)||view.editor!==editor){

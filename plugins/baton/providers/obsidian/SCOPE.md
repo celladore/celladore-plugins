@@ -424,8 +424,8 @@ uninterrupted session. Conflict is displayed separately, not overwritten.
 Owner decisions and evidence require their own current child revision.
 No request accepts a vault path, raw note body or credential field.
 Returned task/project/operation/entity IDs and result shapes are checked;
-returned text is non-authoritative content, never executed. No connected
-note update is performed by these candidates.
+returned text is non-authoritative content, never executed. A separate connected writeback candidate previews and updates only one
+owned status block after fresh remote and exact local checks.
 
 The proposed fixed HTTP envelope is POST on the exact resource URI,
 Bearer only, JSON operation/input; success 200 plus one result key, with
@@ -435,15 +435,18 @@ requests capped 32 KiB; no automatic retry, external redirects, cookie or
 query parameter. No active endpoint is assumed. A native public-client
 S256 preparation helper requires a previously bound loopback port,
 canonical callback, one-use state, matching issuer, exact resource and
-explicit requested scoped profile. It does not open a listener, launch a
-browser, exchange a token or establish a session.
+explicit requested scoped profile. The separate native desktop candidate now binds an actual loopback-only
+listener and implements fixed native TLS and conservative code-exchange
+validation. No production browser launch or provider request is wired.
 
 The installed entry exposes an explicit unavailable connected-workflow command;
 its modal receives no session. The same modal is exercised via a separately
 injected synthetic fixture. The native auth and HTTP candidates are separate
 test artifacts only; no live connect toggle is included.
-No token, remote authority, queue or receipt is persisted. Real native
-listener/transport and exact registered token exchange, a real independently authenticated current opaque session bootstrap and
+No token or remote authority persists. Optional encrypted receipt-recovery
+source can retain one explicitly prepared request, without credentials; no
+production store is mounted. Real native
+host acceptance and exact registered token exchange, a real independently authenticated current opaque session bootstrap and
 revocation, independently authenticated
 Identity/Platform current authority, actual server ingress, restart-safe
 receipt reconciliation (without storing bearer or plaintext payload) and
@@ -461,3 +464,36 @@ the session. This reference is isolation metadata, never entitlement
 or authority. Server revalidates independent authority and each current
 grant and capacity separately. Actual owned-block update with separately
 reviewed receipt and binding still requires dedicated acceptance.
+The connected workflow candidate includes explicit modal project/task
+pagination, current scope redaction on invalidation/expiry, and one-use
+mutation confirmation whose approval deadline is checked after current
+bootstrap and immediately before dispatch. Expired local preview is not
+an unknown remote mutation.
+
+An unmounted desktop candidate binds actual OS-allocated 127.0.0.1 only,
+strict host/path/method/state/issuer and one-use callback, native HTTPS
+with normal trust verification/no redirects or cookies, and conservative
+public-client token response validation (exact requested scope set,
+Bearer, no refresh/ID token, maximum 300-second lifetime). This response
+contract remains unverified against the unregistered Identity profile.
+Fixture test uses real loopback but injected synthetic token and protected
+resource responses, never a live provider request.
+
+The separate selected-note writeback modal only updates a versioned
+status snapshot block for an already linked v2 note and exact current
+session-binding tag. It excludes remote title, question, description,
+raw URI and note content. It compares fresh complete projected first-page
+data, even child changes without task revision change, and exact active
+editor/file/path/mapping before applying. Existing duplicate/edited blocks
+or another link/binding conflict; no note overwrite. Snapshot is visibly
+stale-by-design until rechecked, not independent evidence verification.
+
+Optional distinct recovery archive uses a user-supplied passphrase,
+PBKDF2-SHA256/600000 and AES-256-GCM, saves the exact reviewed request
+and opaque binding before send only after explicit action, and requires an
+exclusive no-clobber host store. On fresh authentication and same binding,
+a bounded 24-hour recovery record is restored as receipt-only inquiry.
+It cannot become a pending mutation, even if no original request was
+ever sent. No actual production archive path, sync, cross-device writer,
+host key custody or automatic retry is implemented. The test writes only
+an encrypted disposable synthetic fixture and restores in a new session.

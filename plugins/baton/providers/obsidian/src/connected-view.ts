@@ -1,5 +1,6 @@
 import {Modal,type App} from 'obsidian';
 import {type ConnectedSession,type Mutation,type Preview} from './connected';
+import type {ReceiptArchive} from './receipt-archive';
 import {type TaskId} from './link';
 import {normalizeText,parseRevision,VALIDATION_METHODS,CLOSEOUT_REQUIREMENTS,type ValidationMethod,type CloseoutRequirement,
   type ScopedTaskResult,type OwnerAction} from './contract';
@@ -14,13 +15,19 @@ export class ConnectedWorkflowModal extends Modal {
   private preview:Preview|null=null;
   private uncertain:TaskId|null=null;
   private busy=false;
-  constructor(app:App,private readonly session:ConnectedSession|null){super(app);}
+  private unregister:(()=>void)|null=null;
+  constructor(app:App,private readonly session:ConnectedSession|null,private readonly recovery?:ReceiptArchive){super(app);}
   private button(root:HTMLElement,text:string,callback:()=>void){const e=root.createEl('button',{text});e.addEventListener('click',callback);return e;}
   private field(root:HTMLElement,label:string){return root.createEl('label',{text:label,cls:'baton-field'}).createEl('input',{type:'text'});}
   private choose<T extends string>(root:HTMLElement,label:string,values:readonly T[]){const s=root.createEl('label',{text:label,cls:'baton-field'}).createEl('select');for(const v of values)s.createEl('option',{text:v,value:v});return s;}
   onOpen(){
     this.titleEl.setText('Baton connected workflow');
     this.render();
+    this.unregister=this.session?.onInvalidate(()=>{
+      this.unregister?.();this.unregister=null;this.epoch++;if(this.preview)this.session?.cancel(this.preview.mutation.request.operationId);this.preview=null;
+      this.projectId=null;this.task=null;this.uncertain=null;this.contentEl.empty();
+      this.contentEl.createEl('p',{text:'Current session unavailable. Previously displayed remote data was cleared. Reopen only after current authorization.'});
+    })??null;
   }
   private render(){
     const s=this.session,root=this.contentEl;root.empty();root.addClass('baton-workbench');
@@ -44,6 +51,14 @@ export class ConnectedWorkflowModal extends Modal {
       }));
       return;
     }
+    if(this.recovery){
+      const pass=root.createEl('label',{text:'Recovery archive passphrase'}).createEl('input',{type:'password'});
+      this.button(root,'Restore encrypted receipt only',()=>run(async()=>{
+        const value=pass.value;pass.value='';
+        const ok=await this.recovery!.restoreForReceiptOnly(value);if(!active())return;
+        if(ok)this.render();else status.setText('Recovery unavailable; nothing was sent.');
+      }));
+    }
     const previewRegion=root.createDiv();
     const clear=()=>{if(this.preview)s.cancel(this.preview.mutation.request.operationId);this.preview=null;previewRegion.empty();};
     const review=(operation:Mutation)=>run(async()=>{
@@ -56,7 +71,8 @@ export class ConnectedWorkflowModal extends Modal {
         confirm.disabled=true;this.preview=null;
         const r=await s.confirm(p);
         if(!active())return;
-        if(!r||r.state==='uncertain'){this.uncertain=p.mutation.request.operationId;this.render();return;}
+        if(!r){previewRegion.empty();status.setText('Preview expired or current local approval unavailable. Nothing sent. Review again.');return;}
+        if(r.state==='uncertain'){this.uncertain=p.mutation.request.operationId;this.render();return;}
         previewRegion.empty();this.task=null;
         status.setText(r.state==='conflict'?'Conflict: remote revision changed. Reload before another action.':'Server-confirmed receipt. Reload current task before another action.');
         result.setText(JSON.stringify(r,null,2));
@@ -64,29 +80,42 @@ export class ConnectedWorkflowModal extends Modal {
         // link, rewrite the note or infer evidence/agent completion.
         for(const e of actions)e.disabled=true;
       }));
+      if(this.recovery){
+        const pass=previewRegion.createEl('label',{text:'Recovery archive passphrase (at least 16 characters)'}).createEl('input',{type:'password'});
+        this.button(previewRegion,'Save encrypted recovery before sending',()=>run(async()=>{
+          const value=pass.value;pass.value='';
+          const ok=await this.recovery!.saveBeforeConfirm(p,value);if(!active())return;
+          status.setText(ok?'Encrypted receipt recovery saved. Confirm separately to send.':'Recovery archive not saved; no action sent.');
+        }));
+      }
       this.button(previewRegion,'Cancel preview',clear);
     });
     const actions:HTMLButtonElement[]=[];
-    this.button(root,'Load current personal projects',()=>run(async()=>{
-      clear();const rows=await s.listProjects();if(!active())return;
-      if(rows===null){status.setText('Current project list unavailable.');return;}
+    const projects=(offset=0)=>run(async()=>{
+      clear();const page=await s.listProjects({offset});if(!active())return;
+      if(page===null){status.setText('Current project list unavailable.');return;}
       result.empty();
-      for(const project of rows)this.button(result,project.name+' ('+project.id+')',()=>{
+      for(const project of page.items)this.button(result,project.name+' ('+project.id+')',()=>{
         if(!active()||this.busy)return;clear();this.projectId=project.id;this.task=null;this.render();
       });
+      if(page.nextOffset!==null)this.button(result,'Next project page',()=>projects(page.nextOffset!));
       status.setText('Select one current project. Empty list does not grant access.');
-    }));
+    });
+    this.button(root,'Load current personal projects',()=>projects());
     if(!this.projectId)return;
     const projectId=this.projectId;
     root.createEl('p',{text:'Selected project: '+projectId});
-    this.button(root,'Load current tasks',()=>run(async()=>{
-      clear();const rows=await s.listTasks(projectId);if(!active())return;
-      if(rows===null){status.setText('Current task list unavailable.');return;}
-      result.empty();for(const item of rows)this.button(result,item.title+' ('+item.id+')',()=>run(async()=>{
+    const tasks=(offset=0)=>run(async()=>{
+      clear();const page=await s.listTasks(projectId,{offset});if(!active())return;
+      if(page===null){status.setText('Current task list unavailable.');return;}
+      result.empty();
+      for(const item of page.items)this.button(result,item.title+' ('+item.id+')',()=>run(async()=>{
         const t=await s.read(projectId,item.id);if(!active())return;
         if(!t){status.setText('Task unavailable.');return;}this.task=t;this.render();
       }));
-    }));
+      if(page.nextOffset!==null)this.button(result,'Next task page',()=>tasks(page.nextOffset!));
+    });
+    this.button(root,'Load current tasks',()=>tasks());
     const title=this.field(root,'New task title (typed explicitly, not copied from notes)');
     actions.push(this.button(root,'Preview title-only task',()=>review({kind:'create',request:{projectId,operationId:s.operationId(),title:normalizeText(title.value)}})));
     if(!this.task)return;
@@ -127,10 +156,15 @@ export class ConnectedWorkflowModal extends Modal {
     });
     for(const item of this.task.decisions.items){root.createEl('p',{text:'Decision: '+item.state+' — '+item.question});actions.push(this.button(root,'Review decision '+item.id,()=>owner('decision_resolve',item.id)));}
     for(const item of this.task.evidence.items){root.createEl('p',{text:'Evidence: '+item.kind+' — '+item.verification});actions.push(this.button(root,'Review evidence '+item.id,()=>owner('evidence_verify',item.id)));}
+    const next=[this.task.evidence.nextOffset,this.task.decisions.nextOffset,this.task.handoffs.nextOffset].filter((n):n is number=>n!==null);
+    if(next.length)this.button(root,'Next evidence, decision and handoff page',()=>run(async()=>{
+      clear();const t=await s.read(projectId,taskId,{offset:Math.min(...next)});if(!active())return;
+      if(!t){status.setText('Current task page unavailable.');return;}this.task=t;this.render();
+    }));
     for(const item of this.task.handoffs.items){root.createEl('p',{text:'Handoff: '+item.status+' — '+item.fromType+' to '+item.toType});actions.push(this.button(root,'Review closeout '+item.id,()=>owner('close',item.id)));}
   }
   onClose(){
-    this.epoch++;if(this.preview)this.session?.cancel(this.preview.mutation.request.operationId);this.preview=null;
+    this.unregister?.();this.unregister=null;this.epoch++;if(this.preview)this.session?.cancel(this.preview.mutation.request.operationId);this.preview=null;
     this.contentEl.empty();
   }
 }

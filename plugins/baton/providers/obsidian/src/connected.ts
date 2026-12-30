@@ -1,7 +1,7 @@
 import {PROPOSED_PROFILE,boundedText,validCriteria,CLOSEOUT_REQUIREMENTS,parseRevision,
   type ObsidianPersonalSyncPort,type CreateRequest,type FrameRequest,type SelfClaimRequest,type DelegateRequest,
   type ResolveOwnerDecision,type VerifyOwnerEvidence,type CloseOwnerTask,type TaskDetail,type OwnerActionContext,
-  type AdmittedAgent,type PersonalSessionBinding,type OwnerActionQuery,type PageRequest,type ScopedTaskResult,type ProjectItem,type TaskListItem} from './contract';
+  type AdmittedAgent,type PersonalSessionBinding,type OwnerActionQuery,type PageRequest,type Page,type ScopedTaskResult,type ProjectItem,type TaskListItem} from './contract';
 import {parseTaskId,type TaskId} from './link';
 import {digest,randomId} from './workbench';
 
@@ -24,6 +24,8 @@ export type Mutation =
   | {kind:'close';request:CloseOwnerTask};
 export type Preview={readonly mutation:Mutation;readonly digest:string;readonly expiresAt:number};
 type State='recorded'|'conflict'|'uncertain';
+export interface ReceiptRecoveryRecord {version:1;bindingRef:string;mutation:Mutation;preparedAt:number;digest:string}
+export interface ReadbackTicket {readonly snapshot:ScopedTaskResult;readonly noteId:TaskId;readonly expiresAt:number}
 export interface ReceiptState {state:State;operationId:TaskId;task?:TaskDetail;context?:OwnerActionContext;delegationId?:TaskId}
 const p=PROPOSED_PROFILE;
 const capability={create:p.createScope,frame:p.frameScope,claim:p.selfClaimScope,delegate:p.delegateScope,
@@ -70,6 +72,11 @@ const ownerQuery=(m:Extract<Mutation,{kind:'decision'|'verify'|'close'}>):OwnerA
   projectId:m.request.projectId,taskId:m.request.taskId,
   action:m.kind==='decision'?'decision_resolve':m.kind==='verify'?'evidence_verify':'close',
   entityId:m.kind==='decision'?m.request.decisionId:m.kind==='verify'?m.request.evidenceId:m.request.handoffId});
+export function recoveryShape(x:unknown):x is ReceiptRecoveryRecord {
+  try{return exact(x,['version','bindingRef','mutation','preparedAt','digest'])&&x.version===1&&rev(x.bindingRef)&&rev(x.digest)&&
+    Number.isSafeInteger(x.preparedAt)&&valid(x.mutation as Mutation);}
+  catch{return false;}
+}
 function bindingValid(x:unknown,now:number):x is PersonalSessionBinding {
   return exact(x,['issuer','presenter','audience','bindingRef','scopes','tokenExpiresAt'])&&x.issuer===p.issuer&&x.presenter===p.presenter&&x.audience===p.resource&&
     rev(x.bindingRef)&&date(x.tokenExpiresAt)&&Date.parse(x.tokenExpiresAt)>now&&Array.isArray(x.scopes)&&
@@ -82,10 +89,13 @@ function bindingValid(x:unknown,now:number):x is PersonalSessionBinding {
  * State is memory-only; no offline replay, note writes or agent invocation. */
 export class ConnectedSession {
   private closed=false;
+  private listeners=new Set<()=>void>();
+  private expiryTimer:ReturnType<typeof setTimeout>|undefined;
   private pending=new Map<TaskId,Preview>();
   private uncertain=new Map<TaskId,Mutation>();
   private used=new Set<TaskId>();
   private busy=false;
+  private readbacks=new WeakMap<ReadbackTicket,{digest:string;tag:string}>();
   private readonly connection:CurrentConnection;
   private constructor(connection:CurrentConnection,private now=Date.now,private ids=randomId){
     this.connection={bindingRef:connection.bindingRef,expiresAt:connection.expiresAt,grantedScopes:[...connection.grantedScopes].sort(),port:connection.port};
@@ -97,27 +107,41 @@ export class ConnectedSession {
       return new ConnectedSession({bindingRef:x.bindingRef,expiresAt:Date.parse(x.tokenExpiresAt),grantedScopes:x.scopes,port},now,ids);
     }catch{return null;}
   }
-  private current(scope?:string){return !this.closed&&this.now()<this.connection.expiresAt&&(!scope||this.connection.grantedScopes.includes(scope));}
+  private current(scope?:string){
+    if(!this.closed&&this.now()>=this.connection.expiresAt)this.close();
+    return !this.closed&&(!scope||this.connection.grantedScopes.includes(scope));
+  }
+  /** UI-only invalidation signal. No background polling or provider request. */
+  onInvalidate(listener:()=>void):()=>void{
+    if(!this.current()){listener();return ()=>{};}
+    this.listeners.add(listener);
+    if(!this.expiryTimer){
+      this.expiryTimer=setTimeout(()=>this.close(),Math.min(2147483647,Math.max(0,this.connection.expiresAt-this.now())));
+      if(typeof this.expiryTimer==='object')this.expiryTimer.unref?.();
+    }
+    return ()=>{this.listeners.delete(listener);if(!this.listeners.size){clearTimeout(this.expiryTimer);this.expiryTimer=undefined;}};
+  }
+  private redact(){for(const listener of [...this.listeners]){try{listener();}catch{/* subscriber cannot alter authority */}}}
   private async checkCurrent(scope?:string){
     if(!this.current(scope))return false;
     try{
       const x=await this.connection.port.getSession({});
-      if(!this.current(scope)||!bindingValid(x,this.now()))return false;
+      if(!this.current(scope)||!bindingValid(x,this.now())){this.redact();return false;}
       if(x.bindingRef!==this.connection.bindingRef||Date.parse(x.tokenExpiresAt)!==this.connection.expiresAt||
           JSON.stringify([...x.scopes].sort())!==JSON.stringify(this.connection.grantedScopes)){
         this.close();return false;
       }
       return true;
-    }catch{return false;}
+    }catch{this.redact();return false;}
   }
-  close(){this.closed=true;this.pending.clear();this.uncertain.clear();this.used.clear();}
-  async listProjects(q:PageRequest={}):Promise<readonly ProjectItem[]|null>{
+  close(){if(this.closed)return;this.closed=true;clearTimeout(this.expiryTimer);this.expiryTimer=undefined;this.pending.clear();this.uncertain.clear();this.used.clear();this.readbacks=new WeakMap();this.redact();this.listeners.clear();}
+  async listProjects(q:PageRequest={}):Promise<Page<ProjectItem>|null>{
     if(!this.current()||!pageQuery(q))return null;
-    try{if(!await this.checkCurrent())return null;const r=await this.connection.port.listProjects(copy(q));return await this.checkCurrent()&&page(r,x=>exact(x,['id','name','status'])&&id(x.id)&&str(x.name,1024)&&str(x.status,100))?copy(r!.items):null;}catch{return null;}
+    try{if(!await this.checkCurrent())return null;const r=await this.connection.port.listProjects(copy(q));return await this.checkCurrent()&&page(r,x=>exact(x,['id','name','status'])&&id(x.id)&&str(x.name,1024)&&str(x.status,100))&&(r!.nextOffset===null||r!.nextOffset>(q.offset??0))?copy(r!):null;}catch{return null;}
   }
-  async listTasks(projectId:TaskId,q:PageRequest={}):Promise<readonly TaskListItem[]|null>{
+  async listTasks(projectId:TaskId,q:PageRequest={}):Promise<Page<TaskListItem>|null>{
     if(!this.current()||!id(projectId)||!pageQuery(q))return null;
-    try{if(!await this.checkCurrent())return null;const r=await this.connection.port.listTasks({...copy(q),projectId});return await this.checkCurrent()&&page(r,x=>exact(x,['id','projectId','title','status','priority'])&&id(x.id)&&x.projectId===projectId&&str(x.title,4096)&&str(x.status,100)&&str(x.priority,100))?copy(r!.items):null;}catch{return null;}
+    try{if(!await this.checkCurrent())return null;const r=await this.connection.port.listTasks({...copy(q),projectId});return await this.checkCurrent()&&page(r,x=>exact(x,['id','projectId','title','status','priority'])&&id(x.id)&&x.projectId===projectId&&str(x.title,4096)&&str(x.status,100)&&str(x.priority,100))&&(r!.nextOffset===null||r!.nextOffset>(q.offset??0))?copy(r!):null;}catch{return null;}
   }
   async read(projectId:TaskId,taskId:TaskId,q:PageRequest={}):Promise<ScopedTaskResult|null>{
     if(!this.current()||!id(projectId)||!id(taskId)||!pageQuery(q))return null;
@@ -125,8 +149,33 @@ export class ConnectedSession {
       exact(r,['task','evidence','decisions','handoffs'])&&task(r.task,projectId,taskId)&&
       page(r.evidence,x=>exact(x,['id','kind','verification','createdAt','verifiedAt'])&&id(x.id)&&str(x.kind,100)&&str(x.verification,100)&&date(x.createdAt)&&(x.verifiedAt===null||date(x.verifiedAt)))&&
       page(r.decisions,x=>exact(x,['id','state','question','questionTruncated','revision'])&&id(x.id)&&str(x.state,100)&&str(x.question,4096)&&typeof x.questionTruncated==='boolean'&&str(x.revision,64))&&
-      page(r.handoffs,x=>exact(x,['id','status','fromType','toType','createdAt','completedAt'])&&id(x.id)&&str(x.status,100)&&str(x.fromType,100)&&str(x.toType,100)&&date(x.createdAt)&&(x.completedAt===null||date(x.completedAt)))?copy(r) as ScopedTaskResult:null;
+      page(r.handoffs,x=>exact(x,['id','status','fromType','toType','createdAt','completedAt'])&&id(x.id)&&str(x.status,100)&&str(x.fromType,100)&&str(x.toType,100)&&date(x.createdAt)&&(x.completedAt===null||date(x.completedAt)))&&[r.evidence,r.decisions,r.handoffs].every(v=>(v as Page<unknown>).nextOffset===null||(v as Page<unknown>).nextOffset!>(q.offset??0))?copy(r) as ScopedTaskResult:null;
     }catch{return null;}
+  }
+  /** A writeback ticket is generated only by a current verified read and is
+   * valid only within this session. A separately fetched changed snapshot
+   * invalidates it, even if task revision did not change with child rows. */
+  async readback(projectId:TaskId,taskId:TaskId,noteId:TaskId):Promise<ReadbackTicket|null>{
+    if(!id(noteId))return null;
+    const snapshot=await this.read(projectId,taskId);
+    if(!snapshot||!this.current())return null;
+    const ticket:ReadbackTicket=Object.freeze({snapshot,noteId,expiresAt:Math.min(this.now()+120000,this.connection.expiresAt)});
+    const [hash,tag]=await Promise.all([digest(snapshot),digest({kind:'obsidian-note-binding-v1',bindingRef:this.connection.bindingRef,noteId})]);
+    if(!this.current()||this.now()>=ticket.expiresAt)return null;
+    this.readbacks.set(ticket,{digest:hash,tag});return ticket;
+  }
+  async readbackTag(ticket:ReadbackTicket):Promise<string|null>{
+    const fact=this.readbacks.get(ticket);
+    return fact&&this.current()&&this.now()<ticket.expiresAt&&await digest(ticket.snapshot)===fact.digest?fact.tag:null;
+  }
+  async verifyReadback(ticket:ReadbackTicket):Promise<boolean>{
+    const fact=this.readbacks.get(ticket);
+    if(!fact||!await this.readbackTag(ticket))return false;
+    const current=await this.read(ticket.snapshot.task.projectId,ticket.snapshot.task.id);
+    if(!current||!this.current()||this.now()>=ticket.expiresAt)return false;
+    const ok=await digest(current)===fact.digest;
+    if(!ok||!this.current()||this.now()>=ticket.expiresAt||this.readbacks.get(ticket)!==fact)return false;
+    this.readbacks.delete(ticket);return true;
   }
   async admittedAgents(projectId:TaskId):Promise<readonly AdmittedAgent[]|null>{
     if(!this.current(p.delegateScope)||!id(projectId))return null;
@@ -148,6 +197,32 @@ export class ConnectedSession {
     if(!this.current(capability[m.kind])||this.now()>=expiresAt||this.pending.has(key)||this.used.has(key))return null;
     const r={mutation,digest:hash,expiresAt};this.pending.set(key,copy(r));return copy(r);
   }
+  /** Optional explicit encrypted recovery export BEFORE a mutation may be
+   * sent. A restored record is receipt-lookup-only, even if the operation
+   * was never actually dispatched or a subsequent authorization changed. */
+  async prepareReceiptRecovery(preview:Preview):Promise<ReceiptRecoveryRecord|null>{
+    const key=preview?.mutation?.request?.operationId,old=this.pending.get(key);
+    if(!old||this.busy||this.uncertain.size||this.now()>=old.expiresAt||!this.current(capability[old.mutation.kind]))return null;
+    if(preview.digest!==old.digest||await digest({mutation:preview.mutation,bindingRef:this.connection.bindingRef,expiresAt:preview.expiresAt})!==old.digest)return null;
+    const record={version:1 as const,bindingRef:this.connection.bindingRef,mutation:copy(old.mutation),preparedAt:this.now()};
+    const hash=await digest(record);
+    return this.current(capability[old.mutation.kind])&&this.now()<old.expiresAt&&this.pending.get(key)===old&&!this.busy&&!this.uncertain.size?
+      {...record,digest:hash}:null;
+  }
+  async restoreReceiptRecovery(x:unknown):Promise<boolean>{
+    if(!recoveryShape(x)||this.busy||this.pending.size||this.uncertain.size||x.bindingRef!==this.connection.bindingRef||
+       this.used.has(x.mutation.request.operationId)||!this.current(capability[x.mutation.kind]))return false;
+    const record=copy(x),op=record.mutation.request.operationId;
+    const fresh=()=>record.preparedAt<=this.now()&&this.now()-record.preparedAt<86400000;
+    if(!fresh())return false;
+    this.busy=true;
+    try{
+      const {digest:hash,...fields}=record;
+      if(await digest(fields)!==hash||!await this.checkCurrent(capability[record.mutation.kind])||
+          !fresh()||this.pending.size||this.uncertain.size||this.used.has(op))return false;
+      this.used.add(op);this.uncertain.set(op,record.mutation);return true;
+    }catch{return false;}finally{this.busy=false;}
+  }
   pendingReceipts(){return this.current()?[...this.uncertain.keys()]:[];}
   operationId(){return this.ids();}
   cancel(operationId:TaskId){this.pending.delete(operationId);}
@@ -158,18 +233,24 @@ export class ConnectedSession {
     if(this.busy||this.uncertain.size||this.pending.get(key)!==old||this.now()>=old.expiresAt||!this.current(capability[old.mutation.kind]))return null;
     // Reserve before the first asynchronous call. Unknown response never
     // resubmits a mutation; only exact receipt lookup can resolve it.
-    this.pending.delete(key);this.used.add(key);this.uncertain.set(key,old.mutation);
-    return this.run(old.mutation,false);
+    this.pending.delete(key);this.used.add(key);
+    return this.run(old.mutation,false,old.expiresAt);
   }
   async reconcile(operationId:TaskId):Promise<ReceiptState|null>{
     const m=this.uncertain.get(operationId);
     return !m||this.busy||!this.current(capability[m.kind])?null:this.run(m,true);
   }
-  private async run(m:Mutation,lookup:boolean):Promise<ReceiptState|null>{
+  private async run(m:Mutation,lookup:boolean,approvalDeadline?:number):Promise<ReceiptState|null>{
     const port=this.connection.port,r=m.request,op=r.operationId;
     this.busy=true;
+    let dispatched=false;
     try{
       if(!await this.checkCurrent(capability[m.kind]))return null;
+      if(!lookup){
+        if(approvalDeadline===undefined||this.now()>=approvalDeadline)return null;
+        this.uncertain.set(op,m);
+      }
+      dispatched=true;
       let out:unknown;
       switch(m.kind){
         case 'create':out=await (lookup?port.readCreateReceipt(m.request):port.create(m.request));break;
@@ -180,7 +261,7 @@ export class ConnectedSession {
         case 'verify':out=await (lookup?port.readOwnerEvidenceReceipt(m.request):port.verifyOwnerEvidence(m.request));break;
         case 'close':out=await (lookup?port.readOwnerCloseReceipt(m.request):port.closeOwnerTask(m.request));break;
       }
-      if(!await this.checkCurrent(capability[m.kind]))return null;
+      if(!await this.checkCurrent(capability[m.kind]))return {state:'uncertain',operationId:op};
       const uncertain={state:'uncertain' as const,operationId:op};
       if(!exact(out,['status','operationId'],['task','context','delegationId'])||out.operationId!==op)return uncertain;
       const conflict=!lookup&&out.status==='conflict';
@@ -198,7 +279,7 @@ export class ConnectedSession {
         result={state:conflict?'conflict':'recorded',operationId:op,task:copy(out.task),...(delegated?{delegationId:out.delegationId as TaskId}:{})};
       }
       this.uncertain.delete(op);return result;
-    }catch{return this.current(capability[m.kind])?{state:'uncertain',operationId:op}:null;}
+    }catch{return dispatched?{state:'uncertain',operationId:op}:null;}
     finally{this.busy=false;}
   }
 }

@@ -20,7 +20,7 @@ export async function prepareNativeAuthorization(port:number,requested:readonly 
   authorize.search=new URLSearchParams({response_type:'code',client_id:p.presenter,redirect_uri:redirectUri,
     resource:p.resource,scope,state,code_challenge:challenge,code_challenge_method:'S256',prompt:'consent'}).toString();
   const invalidate=()=>{consumed=true;verifier='';};
-  return {authorizeUrl:authorize.href,redirectUri,expiresAt,invalidate,
+  return {authorizeUrl:authorize.href,redirectUri,expiresAt,invalidate,finished:()=>consumed,
     /** Parse only callback from the bound native listener. Invalid unrelated
      * callbacks cannot consume the authenticated transaction. State-matching
      * callback consumes once, even if its supplied issuer/code is invalid. */

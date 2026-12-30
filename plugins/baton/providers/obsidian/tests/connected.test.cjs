@@ -77,7 +77,7 @@ test('expired preview or closed during read/receipt cannot expose data',async()=
  let n=1000,finish;const current=await make({create:()=>new Promise(resolve=>finish=resolve)},allScopes,()=>n);
  const preview=await current.preview(create);const reply=current.confirm(preview);
  while(!finish)await new Promise(r=>setImmediate(r));current.close();finish(record('created'));
- assert.equal(await reply,null);
+ assert.equal((await reply).state,'uncertain');
  const expired=await make({create:async()=>{throw Error('should not call');}},allScopes,()=>n);
  const old=await expired.preview(create);n=120000;assert.equal(await expired.confirm(old),null);
 });
@@ -85,7 +85,7 @@ test('changed opaque binding before or after operation clears session and denies
  let count=0,writes=0;const before=await make({getSession:async()=>({...binding(),bindingRef:++count===1?'d'.repeat(64):'e'.repeat(64)}),create:async()=>{writes++;return record('created');}});
  assert.equal(await before.confirm(await before.preview(create)),null);assert.equal(writes,0);
  count=0;const after=await make({getSession:async()=>({...binding(),bindingRef:++count<=2?'d'.repeat(64):'e'.repeat(64)}),create:async()=>{writes++;return record('created');}});
- assert.equal(await after.confirm(await after.preview(create)),null);assert.equal(writes,1);assert.equal(await after.reconcile(operationId),null);
+ assert.equal((await after.confirm(await after.preview(create))).state,'uncertain');assert.equal(writes,1);assert.equal(await after.reconcile(operationId),null);
 });
 test('proposed HTTP exact route, cookie/redirect disabled, bounded response and no retries',async()=>{
  let calls=0;
@@ -120,4 +120,18 @@ test('matching callback wrong issuer or duplicate code consumes transaction and 
  const wrong=new URLSearchParams({code:'code',iss:'https://wrong.invalid/',state});
  assert.equal(auth.consume(auth.redirectUri+'?'+wrong),null);
  wrong.set('iss',p.issuer);assert.equal(auth.consume(auth.redirectUri+'?'+wrong),null);
+});
+test('approval deadline crossing during current bootstrap cannot send a mutation',async()=>{
+ let n=1000,count=0,writes=0;
+ const current=await make({getSession:async()=>{if(++count===2)n=122000;return {...binding(),tokenExpiresAt:new Date(300000).toISOString()};},create:async()=>{writes++;return record('created');}},allScopes,()=>n);
+ const preview=await current.preview(create);assert.equal(preview.expiresAt,121000);
+ assert.equal(await current.confirm(preview),null);assert.equal(writes,0);assert.deepEqual(current.pendingReceipts(),[]);
+ assert.equal(await current.reconcile(operationId),null);
+});
+test('preserve bounded continuation metadata and deny nonadvancing cursor',async()=>{
+ const current=await make({listProjects:async q=>({items:[{id:projectId,name:'Synthetic project',status:'active'}],nextOffset:q.offset===20?null:20}),
+ listTasks:async q=>({items:[{id:taskId,projectId,title:task.title,status:task.status,priority:task.priority}],nextOffset:q.offset??0})});
+ assert.equal((await current.listProjects()).nextOffset,20);
+ assert.equal((await current.listProjects({offset:20})).nextOffset,null);
+ assert.equal(await current.listTasks(projectId,{offset:20}),null);
 });
