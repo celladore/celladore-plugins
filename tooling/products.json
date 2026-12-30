@@ -3,6 +3,14 @@
     "baton": {
       "claudeSkills": "shared",
       "claudeCommands": "local",
+      "grokLocalLicense": "MIT",
+      "grokNativeMarketplace": true,
+      "claudeDirectoryAssetBaseline": {
+        "servingCommit": "cc4c803b1571beef8353d0d938fafcaf1b1e211a",
+        "sha256": {
+          ".claude-plugin/icon.png": "36e5fd07782009bb4d6b0207350d46718dcb3ff0f91f172c9ed8d748381cb61d"
+        }
+      },
       "category": "Productivity"
     },
     "sluice": {

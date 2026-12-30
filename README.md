@@ -26,14 +26,17 @@ inside that folder.
 
 The root `.agents/plugins/marketplace.json` lists the Codex packages. The
 root `.claude-plugin/marketplace.json` lists the Claude Code packages.
-The root `.grok-plugin/marketplace.json` lists the Grok packages.
+The existing root `.grok-plugin/marketplace.json` lists Grok packages.
+The prepared `.cursor-plugin/marketplace.json` lists only the native Baton
+Grok Build candidate; its provider-specific acceptance is not yet verified.
 Gemini package files are retained from the existing repos, but Gemini
 distribution from this multi-product repository is a later decision.
 
 ## Editing
 
 - Edit shared license, skills, commands, and icons under
-  `plugins/<product>/common/`.
+  `plugins/<product>/common/`, except the separately licensed Baton Grok
+  package, whose local `LICENSE` is preserved by the generator.
 - For Mill, edit the local image MCP source under `plugins/mill/common/mcpb/`;
   the generator builds the Claude MCP bundle from that folder.
 - Edit provider-specific manifests, readmes, MCP configuration, and any
@@ -45,6 +48,20 @@ distribution from this multi-product repository is a later decision.
   `claude plugin validate ./plugins/<product>/providers/claude` before
   opening a PR.
 
-The three former product plugin repositories remain available while existing
-directory submissions are resolved. Make new source changes here so the
-package maps and host metadata do not diverge.
+The imported repositories above are historical provenance. Use this canonical
+repository as the marketplace/install source rather than relying on former
+repository URLs. A working custom-marketplace install is not an official
+directory approval, product sign-in, or entitlement. For Baton, the Claude Code
+package is installable; the connected independent-Identity onboarding path and
+Codex, Grok and Gemini release acceptance remain separate gates.
+
+The Baton standalone SVGs shared with Codex, Grok and Gemini use native SVG
+gradient attributes. They are outside the Claude directory package, whose sole
+image remains its byte-identical serving PNG. Correct standalone rendering
+and local package validation do not establish host-specific distribution,
+sign-in, entitlement, or official directory approval.
+
+Only `plugins/baton/providers/grok/` has an MIT software license, including
+its local generated copies. This does not relicense the root, common source,
+other host/product packages, backend or hosted service. See that folder's
+README for the native-versus-portable manifest boundaries and release gates.
