@@ -36,6 +36,49 @@ function Read-DialogControls {
   return @($current.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition) |
     Where-Object { $_.Current.IsEnabled -and $_.Current.ControlType -in @([Windows.Automation.ControlType]::Edit,[Windows.Automation.ControlType]::Button) })
 }
+# The managed UI Automation tree can list only the dialog's DirectUI parts
+# (toolbar, search, view) and omit the classic Win32 children of the owned
+# #32770 dialog: the folder/file-name edit and the OK button. Find those by
+# their standard common-dialog control IDs on the exact owned window, then
+# drive them through UI Automation from their own handles.
+Add-Type @'
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class BatonDialogChildren {
+  public delegate bool EnumProc(IntPtr window, IntPtr data);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc callback, IntPtr data);
+  [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr window);
+  [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr window);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+  [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr window);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int count);
+  public static string ClassOf(IntPtr window) { var b = new StringBuilder(256); GetClassName(window, b, b.Capacity); return b.ToString(); }
+  public static List<IntPtr> All(IntPtr parent) {
+    var found = new List<IntPtr>();
+    EnumChildWindows(parent, (w, d) => { found.Add(w); return true; }, IntPtr.Zero);
+    return found;
+  }
+}
+'@
+function Read-Win32DialogControls {
+  if((Get-OwnedDialog) -ne $window){throw 'Owned native folder dialog changed'}
+  $children=@([BatonDialogChildren]::All($window) | Where-Object { [BatonDialogChildren]::IsWindowVisible($_) -and [BatonDialogChildren]::IsWindowEnabled($_) })
+  # Common item dialog: IDOK (1) confirms; the name box is the edit inside
+  # combo 1148 (cmb13), or edit 1152 (edt1) on older layouts.
+  $editHandles=@($children | Where-Object {
+    [BatonDialogChildren]::ClassOf($_) -eq 'Edit' -and
+      (@(1148,1152) -contains [BatonDialogChildren]::GetDlgCtrlID($_) -or
+       @(1148,1152) -contains [BatonDialogChildren]::GetDlgCtrlID([BatonDialogChildren]::GetParent($_)))
+  })
+  $okHandles=@($children | Where-Object { [BatonDialogChildren]::ClassOf($_) -eq 'Button' -and [BatonDialogChildren]::GetDlgCtrlID($_) -eq 1 })
+  return [PSCustomObject]@{
+    Children=$children
+    Edits=@($editHandles | ForEach-Object { [Windows.Automation.AutomationElement]::FromHandle($_) })
+    Buttons=@($okHandles | ForEach-Object { [Windows.Automation.AutomationElement]::FromHandle($_) } | Where-Object { @('Select Folder','Open') -contains (& $normalizedName $_) })
+  }
+}
 # The standard hosted viewport can initially show only the top of a large
 # dialog. Give native layout time and use ordinary window movement/resize only
 # on the exact owned dialog, never change desktop resolution or OS settings.
@@ -64,9 +107,18 @@ do {
   $buttons=@($controls | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and (& $normalizedName $_) -eq 'Select Folder' })
   if($buttons.Count -eq 0){$buttons=@($controls | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and (& $normalizedName $_) -eq 'Open' })}
   if($edits.Count -eq 1 -and $buttons.Count -eq 1){break}
+  $win32=Read-Win32DialogControls
+  if($win32.Edits.Count -eq 1 -and $win32.Buttons.Count -eq 1){
+    $edits=$win32.Edits; $buttons=$win32.Buttons
+    Write-Host 'Owned dialog name box and OK button found by standard control IDs'
+    break
+  }
   Start-Sleep -Milliseconds 300
 } while((Get-Date) -lt $deadline)
 if($edits.Count -ne 1 -or $buttons.Count -ne 1){
+  if($win32){
+    $win32.Children | Select-Object -First 60 @{n='Class';e={[BatonDialogChildren]::ClassOf($_)}}, @{n='CtrlId';e={[BatonDialogChildren]::GetDlgCtrlID($_)}}, @{n='ParentId';e={[BatonDialogChildren]::GetDlgCtrlID([BatonDialogChildren]::GetParent($_))}} | Format-Table -AutoSize | Out-String -Width 180 | Write-Host
+  }
   $all | Select-Object -First 45 @{n='Type';e={$_.Current.ControlType.ProgrammaticName}}, @{n='Name';e={$_.Current.Name}}, @{n='Id';e={$_.Current.AutomationId}}, @{n='Offscreen';e={$_.Current.IsOffscreen}}, @{n='Bounds';e={$_.Current.BoundingRectangle}} | Out-String -Width 180 | Write-Host
   throw 'Expected unique visible Folder/File-name and Select Folder/Open controls'
 }
