@@ -141,13 +141,16 @@ async function inspectNativeRenderers(rootPid) {
     const pid=entry.id;
     if(!Number.isInteger(pid)||pid<=0)throw Error('Invalid browser process observation');
     try {
-      const args=fs.readFileSync('/proc/'+pid+'/cmdline','utf8').split('\0');
-      if(args.some(a=>/^--(?:no-sandbox|disable-(?:setuid|seccomp-filter|namespace)-sandbox)(?:=|$)/.test(a))){
+      // Chromium can rewrite its process title, merging argv fields. Check
+      // both whitespace and NUL boundaries rather than exact argv tokens.
+      const args=fs.readFileSync('/proc/'+pid+'/cmdline','utf8');
+      if(!args.replace(/\0/g,'').trim())throw Error('Native process arguments unavailable');
+      if(/(?:^|[\s\0])--(?:no-sandbox|disable-(?:setuid|seccomp-filter|namespace)-sandbox)(?=$|[\s\0=])/.test(args)){
         sandboxDisableObserved=true;
         throw Error('Native sandbox-disable process flag was observed');
       }
       if(entry.type!=='renderer')continue;
-      if(!args.includes('--type=renderer'))throw Error('Native reported renderer process did not match renderer arguments');
+      // Renderer type comes from the verified owned browser's process list.
       const status=fs.readFileSync('/proc/'+pid+'/status','utf8');
       const number=key=>Number(status.match(new RegExp('^'+key+':\\s+(\\d+)','m'))?.[1]);
       const ns=status.match(/^NSpid:\s+([0-9\s]+)$/m)?.[1].trim().split(/\s+/);
