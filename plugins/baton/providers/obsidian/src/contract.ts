@@ -10,6 +10,10 @@ export const PROPOSED_PROFILE=Object.freeze({
   readScopes:['baton.tasks.read','baton.space.owner.read'] as const,
   createScope:'baton.tasks.create',
   frameScope:'baton.tasks.write',
+  selfClaimScope:'baton.tasks.claim.self',
+  decisionResolveScope:'baton.tasks.decision.resolve',
+  evidenceVerifyScope:'baton.tasks.evidence.verify',
+  closeScope:'baton.tasks.close',
 });
 export type ValidationMethod='manual'|'automated_test'|'artifact_review'|'metric';
 export type CloseoutRequirement='tests'|'pr_merged'|'deployment_verified'|'screenshot_evidence'|'baton_update'|'handoff';
@@ -32,7 +36,18 @@ export interface FrameRequest {projectId:TaskId;taskId:TaskId;operationId:TaskId
   description:string;criteria:readonly Criterion[];closeoutRequirement:CloseoutRequirement}
 export interface CreateOutcome {status:'created'|'replayed';operationId:TaskId;task:TaskDetail}
 export interface FrameOutcome {status:'framed'|'replayed'|'conflict';operationId:TaskId;task:TaskDetail}
-export interface RecordedReceipt {status:'recorded'}
+export interface RecordedReceipt {status:'recorded';operationId:TaskId;task:TaskDetail}
+export interface SelfClaimRequest {projectId:TaskId;taskId:TaskId;operationId:TaskId;expectedRevision:TaskRevision}
+export interface SelfClaimOutcome {status:'claimed'|'replayed'|'conflict';operationId:TaskId;task:TaskDetail}
+export type OwnerAction='decision_resolve'|'evidence_verify'|'close';
+export interface OwnerActionQuery {projectId:TaskId;taskId:TaskId;action:OwnerAction;entityId:TaskId}
+export interface OwnerActionContext {action:OwnerAction;entityId:TaskId;state:string;revision:TaskRevision;criterionId?:TaskId}
+export interface ResolveOwnerDecision extends SelfClaimRequest {decisionId:TaskId;choice:'proceed'|'stop';rationale:string}
+export interface VerifyOwnerEvidence extends SelfClaimRequest {evidenceId:TaskId;choice:'pass'|'reject';rationale:string;observedDigestSha256:TaskRevision}
+export interface CloseOwnerTask extends SelfClaimRequest {handoffId:TaskId}
+export interface OwnerOutcome {status:'resolved'|'verified'|'rejected'|'closed'|'conflict';operationId:TaskId;context:OwnerActionContext}
+export interface RecordedOwnerReceipt {status:'recorded';operationId:TaskId;context:OwnerActionContext}
+
 /** Exact future port only. Denial/unavailability null; no implemented HTTP
  * endpoint, credential storage, route or connection. No note identifiers. */
 export interface ObsidianPersonalSyncPort {
@@ -43,11 +58,24 @@ export interface ObsidianPersonalSyncPort {
   readCreateReceipt(request:CreateRequest):Promise<RecordedReceipt|null>;
   frame(request:FrameRequest):Promise<FrameOutcome|null>;
   readFrameReceipt(request:FrameRequest):Promise<RecordedReceipt|null>;
+  selfClaimTask(request:SelfClaimRequest):Promise<SelfClaimOutcome|null>;
+  readSelfClaimReceipt(request:SelfClaimRequest):Promise<RecordedReceipt|null>;
+  getOwnerAction(query:OwnerActionQuery):Promise<OwnerActionContext|null>;
+  resolveOwnerDecision(request:ResolveOwnerDecision):Promise<OwnerOutcome|null>;
+  verifyOwnerEvidence(request:VerifyOwnerEvidence):Promise<OwnerOutcome|null>;
+  closeOwnerTask(request:CloseOwnerTask):Promise<OwnerOutcome|null>;
+  readOwnerDecisionReceipt(request:ResolveOwnerDecision):Promise<RecordedOwnerReceipt|null>;
+  readOwnerEvidenceReceipt(request:VerifyOwnerEvidence):Promise<RecordedOwnerReceipt|null>;
+  readOwnerCloseReceipt(request:CloseOwnerTask):Promise<RecordedOwnerReceipt|null>;
+
 }
 export const disabledPersonalSync:ObsidianPersonalSyncPort=Object.freeze({
   async listProjects(){return null;},async listTasks(){return null;},async getTask(){return null;},
   async create(){return null;},async readCreateReceipt(){return null;},
-  async frame(){return null;},async readFrameReceipt(){return null;}
+  async frame(){return null;},async readFrameReceipt(){return null;},
+  async selfClaimTask(){return null;},async readSelfClaimReceipt(){return null;},async getOwnerAction(){return null;},async resolveOwnerDecision(){return null;},
+  async verifyOwnerEvidence(){return null;},async closeOwnerTask(){return null;},async readOwnerDecisionReceipt(){return null;},
+  async readOwnerEvidenceReceipt(){return null;},async readOwnerCloseReceipt(){return null;}
 });
 export const normalizeText=(text:string)=>text.replace(/\r\n?/g,'\n').normalize('NFC').trim();
 export function boundedText(text:unknown,max:number):text is string {

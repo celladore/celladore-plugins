@@ -55,7 +55,7 @@ const canonical=(value:unknown):string=>{
   const o=value as Record<string,unknown>;
   return '{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+canonical(o[k])).join(',')+'}';
 };
-async function digest(value:unknown){
+export async function digest(value:unknown){
   const hash=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(value)));
   return [...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('');
 }
@@ -88,6 +88,7 @@ export class SessionOutbox {
   journal(){return this.audit.map(clone);}
   constructor(readonly mode:'local'|'fixture',private now=Date.now,private ids=randomId){}
   setEnabled(value:boolean){this.enabled=value;}
+  get epoch(){return this.generation;}
   async preview(op:Operation):Promise<Intent>{
     if(!validOperation(op)||this.previews.size>=MAX)throw Error('Invalid or too many preview drafts');
     const scope=this.mode==='fixture'?FIXTURE_SCOPE:null;
@@ -111,6 +112,25 @@ export class SessionOutbox {
     return clone(entry);
   }
   list(){return [...this.entries.values()].map(clone);}
+  // Import only reviewed, disconnected drafts. Never restore a real/synthetic
+  // pending or accepted operation; no authority is recovered by decryption.
+  async restoreLocalDrafts(values:unknown):Promise<boolean>{
+    if(this.mode!=='local'||this.entries.size||this.previews.size||this.inflight.size||!Array.isArray(values)||values.length>MAX)return false;
+    const generation=this.generation,now=this.now(),next=new Map<TaskId,Entry>();
+    try{
+      if(new TextEncoder().encode(canonical(values)).length>MAX_BYTES)return false;
+      for(const candidate of values){
+        if(!candidate||typeof candidate!=='object'||!own(candidate,['intent','state','attempts','nextAttemptAt'])||candidate.state!=='local-draft'||candidate.attempts!==0||candidate.nextAttemptAt!==0)return false;
+        const i=candidate.intent;
+        if(!i||typeof i!=='object'||!own(i,['operationId','scope','operation','createdAt','digest'])||!id(i.operationId)||i.scope!==null||!Number.isSafeInteger(i.createdAt)||i.createdAt>now||now-i.createdAt>=TTL||next.has(i.operationId)||!validOperation(i.operation)||!['create','frame','handoff'].includes(i.operation.kind))return false;
+        if(i.digest!==await digest({operation:i.operation,scope:null,operationId:i.operationId,createdAt:i.createdAt}))return false;
+        next.set(i.operationId,clone(candidate));
+      }
+      if(generation!==this.generation||this.entries.size||this.previews.size||this.inflight.size)return false;
+      this.entries=next;this.enabled=false;for(const e of next.values())this.record(e);return true;
+    }catch{return false;}
+  }
+
   discard(key:TaskId){const e=this.entries.get(key);if(e&&e.state!=='accepted'&&e.state!=='uncertain'&&!this.inflight.has(key)){e.state='discarded';this.record(e);this.entries.delete(key);return true;}return false;}
   clear(){this.generation++;this.entries.clear();this.previews.clear();this.inflight.clear();this.audit=[];this.enabled=false;}
   // No real provider adapter is admitted in this source. Explicit simulate

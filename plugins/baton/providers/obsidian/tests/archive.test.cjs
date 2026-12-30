@@ -1,0 +1,33 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {SessionOutbox,FIXTURE_PROJECT}=require('../dist/test/workbench.cjs');
+const {LocalArchive,sealDrafts,unsealDrafts}=require('../dist/test/vault-archive.cjs');
+const pass='Synthetic passphrase never a credential';
+const title='Private synthetic selected title';
+const op={kind:'create',projectId:FIXTURE_PROJECT,title};
+async function draft(){const q=new SessionOutbox('local');q.setEnabled(true);assert.ok(q.confirm(await q.preview(op)));return q;}
+function store(){let value=null;return {load:async()=>structuredClone(value),save:async(next)=>{value=structuredClone(next);}};}
+test('encrypted archive at rest is explicit, randomized, authenticated and restore is review-only',async()=>{
+ const source=await draft(),disk=store(),archive=new LocalArchive(disk,source);
+ assert.equal(await disk.load(),null);assert.equal(await archive.save(pass),true);
+ const saved=await disk.load();assert.ok(!JSON.stringify(saved).includes(title));assert.ok(!JSON.stringify(saved).includes(pass));
+ const another=await sealDrafts(source.list(),pass);assert.notEqual(saved.salt,another.salt);assert.notEqual(saved.iv,another.iv);assert.notEqual(saved.ciphertext,another.ciphertext);
+ assert.equal(await archive.save(pass),false);assert.deepEqual(await disk.load(),saved);
+ const clean=new SessionOutbox('local'),restore=new LocalArchive(disk,clean);
+ assert.equal(await restore.restore('Wrong synthetic passphrase'),false);assert.deepEqual(clean.list(),[]);
+ assert.equal(await restore.restore(pass),true);assert.deepEqual(clean.list(),source.list());assert.equal(clean.enabled,false);
+ assert.equal(await restore.restore(pass),false);assert.equal(await restore.erase(),true);assert.equal(await disk.load(),null);
+});
+test('tampered, malformed, unsupported, oversized envelopes and invalid/expired or synthetic entries fail closed',async()=>{
+ const q=await draft(),valid=await sealDrafts(q.list(),pass);
+ for(const invalid of [{...valid,version:2},{...valid,iterations:1},{...valid,extra:'x'},{...valid,ciphertext:'00'+valid.ciphertext.slice(2)},{...valid,iv:'00'.repeat(12)},{...valid,ciphertext:'00'.repeat(1048593)}])await assert.rejects(unsealDrafts(invalid,pass));
+ const entry=q.list()[0];const rejected=[{...entry,state:'pending'},{...entry,intent:{...entry.intent,createdAt:0}},{...entry,intent:{...entry.intent,digest:'0'.repeat(64)}},{...entry,intent:{...entry.intent,scope:{issuer:'synthetic-fixture'}}}];
+ for(const value of rejected)await assert.rejects(sealDrafts([value],pass));
+ await assert.rejects(sealDrafts([entry,entry],pass));
+});
+test('restoration or saving is fenced during clear, concurrent actions, and storage failure',async()=>{
+ const q=await draft(),disk=store(),a=new LocalArchive(disk,q);
+ const first=a.save(pass);assert.equal(await a.save(pass),false);assert.equal(await first,true);
+ const clean=new SessionOutbox('local'),b=new LocalArchive(disk,clean),restoring=b.restore(pass);clean.clear();assert.equal(await restoring,false);assert.deepEqual(clean.list(),[]);
+ const failed=new LocalArchive({load:async()=>null,save:async()=>{throw Error('synthetic failure');}},q);assert.equal(await failed.save(pass),false);
+});

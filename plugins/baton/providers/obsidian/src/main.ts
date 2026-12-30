@@ -6,6 +6,7 @@ import {inspectMappings,planMapping,type MappingPlan} from './mappings';
 import {randomId} from './workbench';
 import {VIEW,WorkbenchState,WorkbenchView,MappingModal,LocalDraftModal,selected,type Selection} from './views';
 import {disabledReader} from './reader';
+import {LocalArchive} from './vault-archive';
 
 class LinkModal extends Modal {
   private planned:MappingPlan|null = null;
@@ -85,6 +86,7 @@ export default class BatonObsidianPlugin extends Plugin {
     await workspace.revealLeaf(leaf);
   }
   onload(){
+    this.state.archive=new LocalArchive({load:()=>this.loadData(),save:value=>this.saveData(value)},this.state.local);
     this.registerView(VIEW,leaf=>new WorkbenchView(leaf,this.state));
     this.addRibbonIcon('list-checks','Open Baton workbench',()=>void this.openWorkbench());
     this.addCommand({id:'open-workbench',name:'Open Baton workbench',callback:()=>void this.openWorkbench()});

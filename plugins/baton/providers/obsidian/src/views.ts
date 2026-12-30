@@ -5,6 +5,8 @@ import {inspectMappings,planMapping,MappingIndex,type MappingPlan} from './mappi
 import {SessionOutbox,FixtureBaton,FixtureNote,FIXTURE_TASK,FIXTURE_PROJECT,FIXTURE_RECIPIENT,randomId,
   type Operation,type Intent,type SafeTaskSnapshot,type Entry} from './workbench';
 
+import {LocalArchive} from './vault-archive';
+
 export const VIEW='celladore-baton-workbench';
 export type Selection={view:MarkdownView;file:TFile;path:string;editor:Editor;original:string};
 export function selected(editor:Editor,view:unknown):Selection|null{
@@ -30,6 +32,7 @@ function textarea(parent:HTMLElement,title:string,placeholder=''){
 export class WorkbenchState {
   readonly index=new MappingIndex();
   readonly local=new SessionOutbox('local');
+  archive:LocalArchive|null=null;
   fixtureQueue=new SessionOutbox('fixture');
   fixture=new FixtureBaton();
   fixtureNote=new FixtureNote();
@@ -225,6 +228,30 @@ class ClearSessionModal extends Modal {
   }
   onClose(){this.contentEl.empty();}
 }
+export class ArchiveModal extends Modal {
+  private closed=false;
+  constructor(app:App,private state:WorkbenchState){super(app);}
+  onOpen(){
+    this.titleEl.setText('Encrypted local draft archive');
+    this.contentEl.createEl('p',{text:'Optional local vault plugin data only. Use a strong unique passphrase (at least 16 characters). The archive may sync with your vault; never include secrets. No account keys, note paths, fixture data or remote receipts are stored. Drafts expire after 24 hours. No automatic save, restore or send.'});
+    const label=this.contentEl.createEl('label',{text:'Archive passphrase'}),secret=label.createEl('input',{type:'password',attr:{autocomplete:'new-password'}});
+    const status=message(this.contentEl,'An existing archive is never overwritten. Restore only into an empty local session.');
+    const run=async(action:'save'|'restore'|'erase')=>{
+      if(this.closed||!this.state.archive)return;
+      const pass=secret.value;secret.value='';for(const x of buttons)x.disabled=true;
+      const result=action==='save'?await this.state.archive.save(pass):action==='restore'?await this.state.archive.restore(pass):await this.state.archive.erase();
+      this.state.changed();if(this.closed)return;
+      status.setText(result? (action==='save'?'Encrypted archive saved.':action==='restore'?'Restored as review-only local drafts; no automatic send.':'Encrypted archive removed from plugin storage. Backups/synced copies may remain.'):'No changes accepted. Check passphrase, expiry, existing archive, empty session or storage access.');
+      for(const x of buttons)x.disabled=false;
+    };
+    const buttons=[button(this.contentEl,'Save new encrypted archive',()=>void run('save')),button(this.contentEl,'Restore local drafts',()=>void run('restore'))];
+    const eraseLabel=this.contentEl.createEl('label',{text:'I explicitly want to remove the encrypted local archive (not existing note links)'});
+    const ack=eraseLabel.createEl('input',{type:'checkbox'});
+    const erase=button(this.contentEl,'Remove encrypted archive',()=>{if(ack.checked)void run('erase');});buttons.push(erase);
+    this.contentEl.createEl('p',{text:'No automatic persistent outbox is enabled. Restored drafts require new explicit review and current real authority before any future connected operation.'});
+  }
+  onClose(){this.closed=true;this.contentEl.empty();}
+}
 export class WorkbenchView extends ItemView {
   private removeListener:(()=>void)|null=null;
   private filter='';
@@ -257,6 +284,7 @@ export class WorkbenchView extends ItemView {
     };
     filter.addEventListener('input',()=>{this.filter=filter.value;rows();});rows();
     root.createEl('h3',{text:'Session drafts (not sent)'});
+    if(this.state.archive)button(root,'Encrypted local draft archive',()=>new ArchiveModal(this.app,this.state).open());
     const local=this.state.local.list();
     if(!local.length)root.createEl('p',{text:'No saved drafts. Queue is memory-only, opt-in, never sends.'});
     for(const e of local)this.entryCard(root,e,false);

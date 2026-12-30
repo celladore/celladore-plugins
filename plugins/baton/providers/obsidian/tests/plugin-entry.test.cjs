@@ -47,6 +47,8 @@ class Plugin {
   addCommand(command){this.commands[command.id]=command;}
   registerView(type,factory){this.views[type]=factory;}
   addRibbonIcon(){}
+  async loadData(){return structuredClone(this.app.fixturePluginData??null);}
+  async saveData(value){this.app.fixturePluginData=structuredClone(value);}
 }
 class Notice {constructor(message){notices.push(message);}}
 const originalLoad=Module._load;
@@ -173,4 +175,20 @@ test('workbench view loads only local state and clearly labeled synthetic demo',
   view.contentEl.find('button','Reset/exit synthetic sample').fire('click');
   assert.ok(!view.contentEl.find('p','SYNTHETIC · not connected · not real evidence'));
   await view.onClose();
+});
+
+test('compiled archive modal encrypts explicit local draft and restores without send after session clear',async()=>{
+ const h=host(),draft=h.command('prepare-draft');
+ const controls=draft.contentEl.children.filter(el=>el.tag==='label');controls[0].find('input').value='55555555-5555-4555-8555-555555555555';controls[1].find('input').value='Synthetic secret-free draft';
+ const queue=controls.at(-1).find('input');queue.checked=true;queue.fire('change');draft.contentEl.find('button','Preview title-only create draft').fire('click');
+ const save=await waitFor(()=>{const b=draft.contentEl.find('button','Save reviewed draft locally');return b&&!b.disabled?b:null;});save.fire('click');
+ const view=h.plugin.views['celladore-baton-workbench']({app:h.app});await view.onOpen();
+ view.contentEl.find('button','Encrypted local draft archive').fire('click');const dialog=modal;
+ const pass='Synthetic unique passphrase';dialog.contentEl.find('input').value=pass;dialog.contentEl.find('button','Save new encrypted archive').fire('click');
+ await waitFor(()=>dialog.contentEl.find('p','Encrypted archive saved.'));assert.ok(h.app.fixturePluginData);assert.doesNotMatch(JSON.stringify(h.app.fixturePluginData),/Synthetic secret-free draft|Synthetic unique passphrase/);
+ assert.equal(dialog.contentEl.find('input').value,'');dialog.close();
+ view.contentEl.find('button','Clear local session').fire('click');modal.contentEl.find('button','Clear session').fire('click');
+ assert.ok(h.app.fixturePluginData);view.contentEl.find('button','Encrypted local draft archive').fire('click');const restore=modal;
+ restore.contentEl.find('input').value=pass;restore.contentEl.find('button','Restore local drafts').fire('click');await waitFor(()=>restore.contentEl.find('p','Restored as review-only local drafts; no automatic send.'));
+ assert.equal(h.view.editor.writes,0);assert.ok(h.app.fixturePluginData);await view.onClose();
 });

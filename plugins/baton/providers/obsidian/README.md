@@ -17,7 +17,9 @@ explicitly isolated synthetic workflow demo. It is **not connected to Baton**.
    explicit preview/selection. The local draft never goes to a service.
 4. Enable session drafts explicitly to retain approved previews during this
    session. Inspect/cancel/discard from the sidebar. Clearing, plugin disable,
-   or restart loses session data. No disk outbox or credential cache exists.
+   or restart loses session data unless you explicitly save an encrypted local
+   draft archive. A passphrase archive can be restored manually within the
+   original 24h draft lifetime; no automatic replay or credential cache.
 5. To demonstrate the workflow, switch to the **synthetic fixture**. Use the
    sample task graph to create/frame/claim, hand off to the sample recipient,
    acknowledge/complete, submit synthetic evidence, verify and close. The
@@ -38,10 +40,15 @@ authentication and access are governed by Baton, not by this local reference.
 
 ## Privacy and scope
 
-No network requests, telemetry, background vault scans, credentials, uploads,
+No network requests, telemetry, background vault scans, account credentials, uploads,
 automatic messages or real remote writes. Notes, paths, vault IDs and attachments
 are not sent. Actual note linkage is explicit local editing only; synthetic
 fixtures contain no user note context. Future real writeback is not enabled.
+Archive uses AES-256-GCM with random salt/nonce and PBKDF2-SHA256 600,000
+iterations. Strong unique passphrase required; only authenticated local drafts
+are restored. No remembered passphrase, remote scope or synthetic receipts;
+existing archive never overwritten. Vault sync/backups may retain ciphertext;
+delete is not guaranteed secure erasure. Do not use real private data for testing.
 No account/payment required for local preview; no payment or upgrade action.
 The unchanged Baton proprietary LICENSE applies; no new license or approval
 by Obsidian is implied. Support: https://celladoresystems.com/plugins/support
@@ -62,6 +69,8 @@ contains exactly main.js, manifest.json, styles.css, README.md and LICENSE;
 `dist/test` is not a release artifact. Synthetic editor/sidebar tests exercise
 compiled entrypoint. Actual native Obsidian installation is still unverified.
 A dedicated path-filtered CI validates package only; no publish or auto-install.
+See [native fixture acceptance](NATIVE-ACCEPTANCE.md) for fresh disposable
+vault generation and explicit host acceptance; no installed app exercised.
 
 ## Connected contract (not registered, deployed or enabled)
 
@@ -80,10 +89,14 @@ revision is lower-case 64 hex. Read details plus bounded evidence records
 (IDs/kind/verification/times, no URI), decision summaries and handoff state.
 Distinct `baton.tasks.create` title-only and `baton.tasks.write` conditional
 frame, separate stable operation ID/read receipt. No generic status/priority/
-recipient PATCH. Claims, handoffs, evidence, verification and close are separate
-protected operations: current demo is synthetic, not an implemented remote port.
+recipient PATCH. Proposed owner actions require distinct self-claim, decision
+resolve, evidence verify and close scopes, current action-specific revision
+and independent observed digest for evidence. Agent claim, lease, handoff and
+evidence-submission require separately authorized agent identity; the human
+presenter must not execute as an agent. Current demo is synthetic, not an
+implemented remote port.
 Actual Identity/Platform/Baton registration, production privacy and grant checks,
-real protected endpoints, native desktop OAuth, encrypted persistent outbox,
+real protected endpoints, native desktop OAuth, connected durable outbox and scoped operation receipts,
 revocation, real Claude/Codex handoff and return remain release gates. No live
 endpoint, token, checkout, directory submission or public package was invoked.
 

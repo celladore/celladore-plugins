@@ -392,3 +392,17 @@ verification and human review. No credentials, live endpoint or capacity
 activation inferred from these proposed identifiers. `src/contract.ts` is a
 typed disabled port only. The synthetic fixture must never use real note
 content or be taken as remote readback.
+
+### Encrypted local archive and native fixture preparation
+
+Optional manual local archive of confirmed disconnected drafts now implements
+AES-256-GCM, random salt/nonce and fixed PBKDF2-SHA256 600,000 iterations,
+strict bounded authenticated schema and 24-hour original draft lifetime.
+No stored passphrase, live authority, receipt, fixture or automatic replay.
+Restore only into empty local session, as unverified draft; no silent overwrite
+of existing archive. Archive uses plugin-owned vault data, which may sync or
+be backed up; no guarantee of secure deletion or exclusion from cloud sync.
+Cross-device writer concurrency and real connected durable intent/receipt
+protocol remain blocked rather than inferred. Native fixture script prepares
+only a newly generated synthetic temporary directory; native app launch/test
+still separate, see NATIVE-ACCEPTANCE.md.

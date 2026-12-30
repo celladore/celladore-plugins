@@ -3,7 +3,7 @@
   "name": "Baton",
   "version": "0.1.0",
   "minAppVersion": "1.16.0",
-  "description": "Link a selected note to a Baton task using an explicit local preview. Connected status and evidence are not yet enabled.",
+  "description": "Local task-link and draft workbench with explicit previews. Connected status and evidence are not yet enabled.",
   "author": "Celladore Systems",
   "authorUrl": "https://celladoresystems.com",
   "isDesktopOnly": true
