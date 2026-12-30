@@ -117,40 +117,45 @@ async function command(name){
 async function waitFile(expect) {
   await wait('native editor persisted synthetic note',()=>expect(fs.readFileSync(first,'utf8')),12000);
 }
-// Inspect only descendants of the official native app in the throwaway VM.
-// Electron documents that a vendor may choose per-renderer sandbox behavior.
-// We do not certify renderer security: the actual VM is the isolation boundary.
-// Any observed explicit sandbox-disabling process flag is a hard stop.
+// Observe only process IDs returned by the exact native browser's own
+// loopback DevTools session. The renderer may be reparented across PID
+// namespaces, so traversing Linux child lists alone is not reliable.
+// This is not a sandbox certification; any explicit disable flag stops UI.
 let sandboxDisableObserved=false;
-function inspectNativeRenderers(rootPid) {
+async function inspectNativeRenderers(rootPid) {
   if(sandboxDisableObserved) throw Error('Native sandbox-disable process flag was observed');
-  const seen=new Set(), pending=[rootPid], renderers=[];
-  while(pending.length) {
-    const pid=pending.shift();
-    if(seen.has(pid)) continue;
-    seen.add(pid);
+  const version=await fetch(origin+'/json/version',{signal:AbortSignal.timeout(2000)}).then(r=>{
+    if(!r.ok)throw Error('Native browser version query failed');
+    return r.json();
+  });
+  assert.match(version.webSocketDebuggerUrl??'',/^ws:\/\/127\.0\.0\.1:9229\/devtools\/browser\/[A-Za-z0-9-]+$/);
+  const session=await Session.connect(version);
+  let entries;
+  try { entries=(await session.send('SystemInfo.getProcessInfo')).processInfo; }
+  finally { session.close(); }
+  if(!Array.isArray(entries))throw Error('Native process observation unavailable');
+  const browsers=entries.filter(p=>p.type==='browser');
+  if(browsers.length!==1||browsers[0].id!==rootPid)throw Error('Native observation did not identify spawned browser PID');
+  const renderers=[];
+  for(const entry of entries) {
+    const pid=entry.id;
+    if(!Number.isInteger(pid)||pid<=0)throw Error('Invalid browser process observation');
     try {
-      for(const thread of fs.readdirSync('/proc/'+pid+'/task')){
-        if(!/^[1-9][0-9]*$/.test(thread)) continue;
-        const children=fs.readFileSync('/proc/'+pid+'/task/'+thread+'/children','utf8').trim();
-        for(const id of children.split(/\s+/)) if(/^[1-9][0-9]*$/.test(id)) pending.push(Number(id));
-      }
       const args=fs.readFileSync('/proc/'+pid+'/cmdline','utf8').split('\0');
-      if(args.some(a=>/^--(?:no-sandbox|disable-(?:setuid|seccomp-filter|namespace)-sandbox)(?:=|$)/.test(a))) {
+      if(args.some(a=>/^--(?:no-sandbox|disable-(?:setuid|seccomp-filter|namespace)-sandbox)(?:=|$)/.test(a))){
         sandboxDisableObserved=true;
         throw Error('Native sandbox-disable process flag was observed');
       }
-      if(!args.includes('--type=renderer')) continue;
+      if(entry.type!=='renderer')continue;
+      if(!args.includes('--type=renderer'))throw Error('Native reported renderer process did not match renderer arguments');
       const status=fs.readFileSync('/proc/'+pid+'/status','utf8');
       const number=key=>Number(status.match(new RegExp('^'+key+':\\s+(\\d+)','m'))?.[1]);
       const ns=status.match(/^NSpid:\s+([0-9\s]+)$/m)?.[1].trim().split(/\s+/);
       renderers.push({runnerUid:number('Uid')===process.getuid(),
-        noNewPrivileges:number('NoNewPrivs')===1, seccompFilter:number('Seccomp')===2,
+        noNewPrivileges:number('NoNewPrivs')===1,seccompFilter:number('Seccomp')===2,
         nestedPidNamespace:!!ns&&ns.length>1});
     } catch(error) {
-      // A disappearing descendant invalidates this sample. Retry, but never
-      // forget a disable flag which was actually observed.
-      if(error.code==='ENOENT'||error.code==='ESRCH') return null;
+      if(error.code==='ENOENT'||error.code==='ESRCH')return null;
       throw error;
     }
   }
@@ -158,6 +163,7 @@ function inspectNativeRenderers(rootPid) {
   if(!renderers.every(r=>r.runnerUid))throw Error('Native renderer UID did not match unprivileged runner');
   return renderers;
 }
+
 async function reportNativeRendererPhase(label){
   const observed=await wait('actual native renderer process flags '+label,()=>inspectNativeRenderers(child.pid));
   const established=observed.every(r=>r.noNewPrivileges&&r.seccompFilter&&r.nestedPidNamespace);
