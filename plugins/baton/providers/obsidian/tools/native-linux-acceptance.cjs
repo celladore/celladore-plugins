@@ -26,6 +26,7 @@ const id1 = '11111111-1111-4111-8111-111111111111';
 const id2 = '22222222-2222-4222-8222-222222222222';
 
 let child, cdp;
+const appConsole=[];
 const checks = [];
 function passed(label) { checks.push(label); console.log('PASS native Linux: ' + label); }
 async function wait(label, fn, timeout=25000) {
@@ -49,6 +50,11 @@ class Session {
   constructor(ws){ this.ws=ws; this.sequence=0; this.pending=new Map();
     ws.addEventListener('message', ({data})=>{ const m=JSON.parse(data);
       if(m.id && this.pending.has(m.id)){ const {resolve,reject,timer}=this.pending.get(m.id); clearTimeout(timer); this.pending.delete(m.id); m.error ? reject(Error(m.error.message)) : resolve(m.result); }
+      // Failure evidence: the synthetic app's own errors and warnings.
+      if(m.method==='Runtime.exceptionThrown'){const d=m.params.exceptionDetails;appConsole.push('exception: '+(d.exception?.description??d.text));}
+      if(m.method==='Runtime.consoleAPICalled'&&['error','warning','assert'].includes(m.params.type))
+        appConsole.push(m.params.type+': '+m.params.args.map(a=>a.value??a.description??a.type).join(' '));
+      if(appConsole.length>60)appConsole.splice(0,appConsole.length-60);
     });
   }
   static async connect(target) {
@@ -223,6 +229,7 @@ async function main(){
   assert.ok(absent,'Dedicated loopback port must be unused before native launch');
   child=spawn(binary,['--remote-debugging-address=127.0.0.1','--remote-debugging-port='+port,'--disable-gpu','--disable-background-networking','--proxy-server=http://127.0.0.1:9'],{stdio:'inherit'});
   cdp=await wait('fresh native vault manager',()=>pageWith(async s=>(await s.body()).includes('Open folder as vault')),40000);
+  await cdp.send('Runtime.enable');
   const listeners=execFileSync('ss',['-ltn'],{encoding:'utf8'}).split('\n').filter(s=>s.includes(':'+port+' '));
   assert.ok(listeners.length>0&&listeners.every(s=>/127\.0\.0\.1:9229\s/.test(s)),'Native debug transport not restricted to loopback');
   await reportNativeRendererPhase('vault manager');
@@ -261,7 +268,8 @@ async function main(){
   // The old manager target may close as the new vault opens; the following
   // vault renderer and note checks, not this acknowledgement, prove it.
   if(mouseResult.status!=='fulfilled')console.log('Vault manager mouse response ended after native picker: '+mouseResult.reason.message);
-  cdp.close(); cdp=null;
+  // Keep the manager session open until the vault opens, to record its errors.
+  const manager=cdp; cdp=null;
   const registryFile=path.join(process.env.XDG_CONFIG_HOME,'obsidian','obsidian.json');
   let registryText='(absent)';
   try {
@@ -277,9 +285,11 @@ async function main(){
     throw error;
   }
   passed('actual native vault manager registered only the exact synthetic fixture');
+  manager.close();
   cdp=await wait('synthetic vault file explorer',()=>pageWith(async s=>(await s.body()).includes('Synthetic-note')),35000);
   // The new vault window may not hold OS focus after the native picker;
   // bring this exact page forward and let it behave as focused.
+  await cdp.send('Runtime.enable');
   await cdp.send('Page.bringToFront');
   await cdp.send('Emulation.setFocusEmulationEnabled',{enabled:true});
   console.log('Vault page focused: '+await cdp.evaluate(()=>document.hasFocus()));
@@ -361,6 +371,7 @@ async function dumpScreens(){
 main().catch(async error=>{
   console.error(error.message);
   await dumpScreens();
+  console.error('Synthetic app console: '+JSON.stringify(appConsole.map(x=>x.slice(0,300))));
   if(cdp){try{console.error('Synthetic window text:',(await cdp.body()).slice(0,1500));}catch{}}
   if(cdp){try{console.error('Visible labelled controls:',JSON.stringify(await cdp.evaluate(()=>[...document.querySelectorAll('[aria-label]')].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0;}).map(e=>e.className.split(' ')[0]+':'+e.getAttribute('aria-label')).slice(0,60))));}catch{}}
   process.exitCode=1;
