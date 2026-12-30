@@ -1,0 +1,195 @@
+// Actual native desktop DOM and keyboard interactions, not a stubbed Obsidian host.
+// Only invoked by native-linux-acceptance.sh on a fresh GitHub-hosted VM.
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {spawn, execFileSync} = require('node:child_process');
+
+const vault = process.env.BATON_NATIVE_VAULT;
+const binary = process.env.BATON_NATIVE_OBSIDIAN;
+const keyboard = process.env.BATON_XDOTOOL;
+const port = 9229;
+const origin = 'http://127.0.0.1:' + port;
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+assert.equal(process.env.GITHUB_ACTIONS, 'true');
+assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
+assert.equal(process.env.RUNNER_OS, 'Linux');
+assert.ok(vault && binary && keyboard && process.env.DISPLAY);
+assert.ok(fs.realpathSync(vault).startsWith(fs.realpathSync(process.env.RUNNER_TEMP) + path.sep + 'baton-native.'));
+const first = path.join(vault, 'Synthetic-note.md');
+const second = path.join(vault, 'Synthetic-second-note.md');
+const original = fs.readFileSync(first, 'utf8');
+const originalSecond = fs.readFileSync(second, 'utf8');
+assert.equal(fs.existsSync(path.join(vault, '.obsidian', 'community-plugins.json')), false);
+const id1 = '11111111-1111-4111-8111-111111111111';
+const id2 = '22222222-2222-4222-8222-222222222222';
+
+let child, cdp;
+const checks = [];
+function passed(label) { checks.push(label); console.log('PASS native Linux: ' + label); }
+async function wait(label, fn, timeout=25000) {
+  const end = Date.now() + timeout;
+  let last;
+  while (Date.now() < end) {
+    try { const found = await fn(); if (found) return found; }
+    catch (error) { last = error; }
+    await delay(250);
+  }
+  throw Error('Timed out: ' + label + (last ? ' (' + last.message + ')' : ''));
+}
+async function targets() {
+  const response = await fetch(origin + '/json/list', {signal: AbortSignal.timeout(2000)});
+  assert.ok(response.ok);
+  return (await response.json()).filter(t => t.type === 'page' &&
+    /^ws:\/\/127\.0\.0\.1:9229\/devtools\/page\/[A-Za-z0-9]+$/.test(t.webSocketDebuggerUrl) &&
+    /^(app:\/\/obsidian\.md\/|file:\/\/)/.test(t.url));
+}
+class Session {
+  constructor(ws){ this.ws=ws; this.sequence=0; this.pending=new Map();
+    ws.addEventListener('message', ({data})=>{ const m=JSON.parse(data);
+      if(m.id && this.pending.has(m.id)){ const {resolve,reject,timer}=this.pending.get(m.id); clearTimeout(timer); this.pending.delete(m.id); m.error ? reject(Error(m.error.message)) : resolve(m.result); }
+    });
+  }
+  static async connect(target) {
+    const ws=new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve,reject)=>{ const timer=setTimeout(()=>reject(Error('CDP socket timeout')),4000); ws.addEventListener('open',()=>{clearTimeout(timer); resolve();},{once:true}); ws.addEventListener('error',()=>{clearTimeout(timer);reject(Error('CDP socket failed'));},{once:true}); });
+    return new Session(ws);
+  }
+  send(method,params={}) {
+    const id=++this.sequence;
+    return new Promise((resolve,reject)=>{ const timer=setTimeout(()=>{this.pending.delete(id);reject(Error('CDP timeout: '+method));},4000); this.pending.set(id,{resolve,reject,timer}); this.ws.send(JSON.stringify({id,method,params})); });
+  }
+  async evaluate(fn,...args) {
+    const expression='('+fn.toString()+')(...'+JSON.stringify(args)+')';
+    const result=await this.send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+    if(result.exceptionDetails) throw Error('Native DOM query failed');
+    return result.result.value;
+  }
+  close(){this.ws.close();}
+  async body(){return this.evaluate(()=>document.body?.innerText??'');}
+  async point(selector,label,scope='body') {
+    return this.evaluate((selector,label,scope)=>{
+      const root=document.querySelector(scope);
+      if(!root)return null;
+      const normalize=x=>(x??'').trim().replace(/\s+/g,' ');
+      const visible=el=>{ const b=el.getBoundingClientRect(); return b.width>0&&b.height>0&&getComputedStyle(el).visibility!=='hidden'; };
+      const matches=[...root.querySelectorAll(selector)].filter(el=>visible(el)&&
+        (label===null||normalize(el.innerText)===label||normalize(el.getAttribute('aria-label'))===label));
+      if(matches.length!==1)return null;
+      const element=matches[0]; if(element.disabled)return null;
+      element.scrollIntoView({block:'center',inline:'center'});
+      const r=element.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2};
+    },selector,label,scope);
+  }
+  async click(selector,label=null,scope='body'){
+    const point=await wait('unique visible control '+(label??selector),()=>this.point(selector,label,scope));
+    await this.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});
+    await this.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
+  }
+  async key(key,code,modifiers=0){
+    await this.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers});
+    await this.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers});
+  }
+  async type(value){await this.send('Input.insertText',{text:value});}
+  async field(selector,value,scope='.modal'){
+    await this.click(selector,null,scope);
+    await this.key('a','KeyA',2);
+    await this.type(value);
+  }
+  async contains(text){await wait('visible text '+text,async()=> (await this.body()).includes(text));}
+}
+async function pageWith(predicate) {
+  for(const target of await targets()){
+    const s=await Session.connect(target);
+    if(await predicate(s)){return s;}
+    s.close();
+  }
+  return null;
+}
+function xdo(...args) { execFileSync(keyboard,args,{timeout:7000,stdio:'ignore'}); }
+async function command(name){
+  await cdp.key('p','KeyP',2);
+  await wait('command palette',()=>cdp.point('.prompt input',null));
+  await cdp.field('input',name,'.prompt');
+  await cdp.click('.suggestion-item',name,'.prompt');
+}
+async function waitFile(expect) {
+  await wait('native editor persisted synthetic note',()=>expect(fs.readFileSync(first,'utf8')),12000);
+}
+async function main(){
+  const absent=await fetch(origin+'/json/list',{signal:AbortSignal.timeout(1000)}).then(()=>false,()=>true);
+  assert.ok(absent,'Dedicated loopback port must be unused before native launch');
+  child=spawn(binary,['--remote-debugging-address=127.0.0.1','--remote-debugging-port='+port,'--disable-gpu','--disable-background-networking','--proxy-server=http://127.0.0.1:9'],{stdio:'inherit'});
+  cdp=await wait('fresh native vault manager',()=>pageWith(async s=>(await s.body()).includes('Open folder as vault')),40000);
+  const listeners=execFileSync('ss',['-ltn'],{encoding:'utf8'}).split('\n').filter(s=>s.includes(':'+port+' '));
+  assert.ok(listeners.length>0&&listeners.every(s=>/127\.0\.0\.1:9229\s/.test(s)),'Native debug transport not restricted to loopback');
+  passed('official Obsidian desktop GUI launched in fresh isolated profile');
+  await cdp.click('button','Open');
+  await delay(1200);
+  // Native OS folder picker: use keyboard, never a path outside the fixture.
+  xdo('key','ctrl+l'); xdo('type','--clearmodifiers',vault); xdo('key','Return');
+  await delay(1200); xdo('key','Return');
+  cdp.close();
+  cdp=await wait('synthetic vault file explorer',()=>pageWith(async s=>(await s.body()).includes('Synthetic-note')),35000);
+  await cdp.click('.nav-file-title-content','Synthetic-note');
+  // Settings -> community plugins, exactly one built candidate; this is consented
+  // only for this fresh fixture. Use the real settings interface, not config edits.
+  await cdp.click('.clickable-icon','Settings');
+  await cdp.click('.vertical-tab-nav-item','Community plugins');
+  await cdp.click('button','Turn on community plugins');
+  await wait('local Baton candidate',async()=> (await cdp.body()).includes('Local task-link and draft workbench'));
+  const toggle=await cdp.evaluate(()=>{
+    const row=[...document.querySelectorAll('.setting-item')].filter(e=>e.querySelector('.setting-item-name')?.innerText.trim()==='Baton');
+    if(row.length!==1)return null;
+    const t=row[0].querySelector('.checkbox-container');if(!t)return null;
+    const r=t.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};
+  });
+  assert.ok(toggle,'Exactly one local Baton enable toggle must be present');
+  await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...toggle});
+  await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...toggle});
+  await wait('only Baton enabled',()=>JSON.stringify(JSON.parse(fs.readFileSync(path.join(vault,'.obsidian','community-plugins.json'),'utf8')))==='["celladore-baton"]');
+  await cdp.key('Escape','Escape');
+  await cdp.click('.nav-file-title-content','Synthetic-note');
+  await command('Baton: Link selected note to a Baton task');
+  await cdp.contains('Link note to Baton task');
+  assert.equal(await cdp.evaluate(()=>document.activeElement?.tagName),'INPUT','Initial modal field focus');
+  await cdp.field('input[type=text]',id1);
+  await cdp.click('button','Preview local link','.modal');
+  await cdp.contains('Task is not verified.');
+  assert.equal(fs.readFileSync(first,'utf8'),original);
+  // Change input after preview; apply must be disabled and note untouched.
+  await cdp.field('input[type=text]',id2);
+  assert.equal(await cdp.evaluate(()=>[...document.querySelectorAll('.modal button')].find(b=>b.innerText==='Apply local link')?.disabled),true);
+  assert.equal(fs.readFileSync(first,'utf8'),original);
+  passed('real link modal keyboard focus, preview-only and stale preview invalidation');
+  await cdp.field('input[type=text]',id1);
+  await cdp.click('button','Preview local link','.modal');
+  await cdp.click('button','Apply local link','.modal');
+  await waitFile(text=>text.startsWith(original.trimEnd())&&text.includes(id1));
+  const saved=fs.readFileSync(first,'utf8');
+  assert.ok(!saved.includes(id2));
+  assert.equal(fs.readFileSync(second,'utf8'),originalSecond);
+  passed('real editor link write persisted only in selected synthetic note');
+  await command('Baton: Preview linked Baton task status');
+  await cdp.contains('Status and evidence: not verified.');
+  assert.equal(await cdp.evaluate(()=>[...document.querySelectorAll('.modal button')].find(b=>b.innerText==='Refresh status (unavailable)')?.disabled),true);
+  await cdp.key('Escape','Escape');
+  passed('actual native status UI is explicitly disconnected');
+  await command('Baton: Open Baton workbench');
+  await cdp.contains('Disconnected | Personal Space only | Local draft mode');
+  await cdp.contains('SYNTHETIC');
+  passed('actual native workbench loaded with synthetic-only status');
+  assert.equal(fs.readFileSync(first,'utf8'),saved);
+  assert.equal(fs.readFileSync(second,'utf8'),originalSecond);
+  cdp.close(); cdp=null;
+  child.kill('SIGTERM');
+  await new Promise(resolve=>child.once('exit',resolve));
+  child=null;
+  console.log('Native Linux smoke passed '+checks.length+' explicit checks. Full multi-link, archive, restart, handoff and Windows acceptance remain separately pending.');
+}
+main().catch(async error=>{
+  console.error(error.message);
+  if(cdp){try{console.error('Synthetic window text:',(await cdp.body()).slice(0,1500));}catch{}}
+  process.exitCode=1;
+}).finally(()=>{cdp?.close();if(child&&!child.killed)child.kill('SIGTERM');});
