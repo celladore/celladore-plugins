@@ -249,8 +249,23 @@ async function main(){
   child=null;
   console.log('Native Windows smoke passed '+checks.length+' explicit checks. Full multi-link, archive, restart, handoff and Linux acceptance remain separately pending.');
 }
+// Failure evidence only: a small JPEG of each synthetic app page, printed in
+// chunks so it can be rebuilt from the job log. Fixture-only content.
+async function dumpScreens(){
+  try {
+    for(const t of await targets()){
+      const s=await Session.connect(t);
+      try {
+        const {data}=await s.send('Page.captureScreenshot',{format:'jpeg',quality:35},8000);
+        const parts=data.match(/.{1,6000}/g)??[];
+        parts.forEach((part,i)=>console.error('SCREEN '+t.id+' '+(i+1)+'/'+parts.length+' '+part));
+      } finally { s.close(); }
+    }
+  } catch(e) { console.error('Screen capture failed: '+e.message); }
+}
 main().catch(async error=>{
   console.error(error.message);
+  await dumpScreens();
   if(cdp){try{console.error('Synthetic window text:',(await cdp.body()).slice(0,1500));}catch{}}
   if(cdp){try{console.error('Visible labelled controls:',JSON.stringify(await cdp.evaluate(()=>[...document.querySelectorAll('[aria-label]')].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0;}).map(e=>e.className.split(' ')[0]+':'+e.getAttribute('aria-label')).slice(0,60))));}catch{}}
   process.exitCode=1;
