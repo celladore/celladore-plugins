@@ -1,115 +1,94 @@
-# Baton for Obsidian - local link preview
+# Baton for Obsidian - local workbench preview
 
-Source-only desktop candidate, version 0.1.0. Link the **currently selected
-Markdown note** to an existing Baton task ID. The note stays local; no
-connection, account setup, commercial admission or task creation is performed.
+Source-only desktop candidate, version 0.1.0. Obsidian owns knowledge; Baton
+owns execution. This build contains actual local link/draft tooling and an
+explicitly isolated synthetic workflow demo. It is **not connected to Baton**.
 
-## What actually works locally
+## What works locally
 
-1. Open a Markdown note in a dedicated test vault. Run **Baton: Link selected
-   note to a Baton task** from the command palette.
-2. Enter the full canonical task UUID or the exact
-   https://app.baton.celladoresystems.com/tasks/<uuid> link copied from Baton.
-3. Preview the precise appended block; then choose **Apply local link**.
-   The operation appends an explicitly delimited block at the note's end via
-   the active editor. It does not overwrite existing note text.
-4. Clicking the resulting link yourself opens the existing Baton task page.
-   The task is **not verified** by this plugin. Baton controls actual access.
-5. **Preview linked Baton task status** shows the local task reference and the
-   connection limitation. It does not fetch or claim current status/evidence.
+1. In a disposable Markdown vault, use **Baton: Link selected note to a Baton
+   task**. Enter a canonical UUID or exact Baton task URL. Review the exact
+   fenced-block change and apply it yourself. The task ID is not verified.
+2. Open the Baton sidebar from the ribbon or command palette. Manage links on
+   the selected note; preview add/remove/legacy-upgrade changes. Up to 24
+   explicitly linked task IDs per note; v2 has a stable random note ID.
+3. Prepare a title-only task draft or separate frame draft with acceptance
+   criteria, or a handoff draft; selected note context is included only after
+   explicit preview/selection. The local draft never goes to a service.
+4. Enable session drafts explicitly to retain approved previews during this
+   session. Inspect/cancel/discard from the sidebar. Clearing, plugin disable,
+   or restart loses session data. No disk outbox or credential cache exists.
+5. To demonstrate the workflow, switch to the **synthetic fixture**. Use the
+   sample task graph to create/frame/claim, hand off to the sample recipient,
+   acknowledge/complete, submit synthetic evidence, verify and close. The
+   fixture is isolated from actual selected notes and production data.
+6. Try synthetic timeouts before/after commit, reconcile by operation receipt,
+   and review conflicts; exact idempotency, revision and scope apply. Preview
+   sample status/evidence/decision/handoff return to a synthetic note; apply
+   manually. None of these fixture operations calls Baton or a real agent.
 
-The same exact ID is idempotent. Conflicting, duplicate or modified blocks,
-unfinished top-level fenced code/frontmatter, very large notes, note switches,
-renames and any intervening editor changes fail closed. Nothing is written
-until you explicitly apply the preview. To change a link, manually review and
-remove the old managed block first; this version never rewrites it.
-The managed markers are `<!-- baton-link:v1:start -->` and
-`<!-- baton-link:v1:end -->`. Keep them intact if you want the status command
-to recognize the reference.
+The same exact link is idempotent. Malformed, conflicting or copied metadata,
+unfinished fenced code/frontmatter, oversized notes, active editor/file changes
+and intervening edits fail closed. Legacy v1 links can be read and explicitly
+upgraded; new markers are `<!-- baton-link:v2:start -->` and
+`<!-- baton-link:v2:end -->`. Only the reviewed managed block is edited. The
+link index covers explicitly observed notes during this session, not the vault.
+Clicking a canonical task link opens Baton through the user's browser; actual
+authentication and access are governed by Baton, not by this local reference.
 
-## Privacy, permissions and scope
+## Privacy and scope
 
-- No network use, telemetry, background jobs, full-vault scan, account
-  credentials, note/attachment upload, or automatic email or remote mutation.
-  The command reads only the active Markdown editor locally; no file outside
-  the vault is accessed by the plugin. It uses no persistent plugin settings.
-- A user opening the explicit Baton browser link sends the task UUID to
-  Baton; the plugin itself makes no network request. The note title, path,
-  text and attachments are not part of the link or any proposed read request.
-- The app's actual sign-in and access remain separate; this local package
-  does not require an account/payment. A future connected capability might
-  require an independently authorized personal Baton account and its actual
-  reviewed product/Space admission, but no connected or paid functionality
-  is included. No payment, checkout or upgrade action is included.
-- The unchanged Baton proprietary LICENSE applies. Source is available in
-  the existing Celladore plugin repository under those terms; do not assume
-  community-directory approval or any new license grant. This is not an
-  official Obsidian product.
-
-Support: https://celladoresystems.com/plugins/support
+No network requests, telemetry, background vault scans, credentials, uploads,
+automatic messages or real remote writes. Notes, paths, vault IDs and attachments
+are not sent. Actual note linkage is explicit local editing only; synthetic
+fixtures contain no user note context. Future real writeback is not enabled.
+No account/payment required for local preview; no payment or upgrade action.
+The unchanged Baton proprietary LICENSE applies; no new license or approval
+by Obsidian is implied. Support: https://celladoresystems.com/plugins/support
 Privacy: https://celladoresystems.com/plugins/privacy
 Terms: https://celladoresystems.com/plugins/terms
 
 ## Build and test (isolated development only)
 
-Based on [Obsidian Build a plugin](https://docs.obsidian.md/plugins/build)
-and [manifest](https://docs.obsidian.md/manifest) documentation. Use a
-separate disposable development vault, never a real personal vault.
-
-With Node 24 and pinned npm lock file:
+Use a separate disposable test vault, never a real knowledge vault. See the
+[official plugin build](https://docs.obsidian.md/plugins/build) and
+[manifest](https://docs.obsidian.md/manifest) docs. With Node 24 and pinned lock:
 
     npm ci --ignore-scripts
     npm test
 
-The TypeScript compiler uses the pinned official Obsidian API declarations.
-The isolated release candidate is exactly dist/package/main.js and
-dist/package/manifest.json plus README/LICENSE; its file inventory is checked.
-Only main.js and manifest.json are executable installation inputs; the
-dist/test files are test fixtures, not release artifacts. No upload,
-GitHub release, auto-install, dependency update, or community listing.
-The native Obsidian host itself has not yet been exercised; synthetic
-editor/modal tests run the real compiled plugin entrypoint.
+TypeScript uses pinned official Obsidian API declarations. `dist/package`
+contains exactly main.js, manifest.json, styles.css, README.md and LICENSE;
+`dist/test` is not a release artifact. Synthetic editor/sidebar tests exercise
+compiled entrypoint. Actual native Obsidian installation is still unverified.
+A dedicated path-filtered CI validates package only; no publish or auto-install.
 
-## Connected read contract (explicitly blocked)
+## Connected contract (not registered, deployed or enabled)
 
-Baton source at
-[40f3906](https://github.com/celladore/baton/commit/40f3906226d441f28381beba44995b24857cda06)
-defines the `/tasks/{id}` overlay in frontend/src/hooks/useTaskDetailNavigation.ts.
-GET /api/tasks/{id} and /api/tasks/{id}/evidence exist in
-backend/src/routes/tasks.ts; MCP get_task reads the scoped detail, but that
-does not establish an Obsidian-specific credential, authority or permission
-to fetch evidence. Existing generic REST authorization and other client
-credentials must not be reused.
+The independently coordinated proposed port in `src/contract.ts` has
+`celladore-baton-obsidian` presenter, exact Celladore Identity issuer, proposed
+`https://app.baton.celladoresystems.com/api/obsidian-sync` resource, S256 PKCE
+and desktop loopback callback. Its implementation always denies while disabled.
+A reviewed independent Identity registration and current verified account,
+Person, personal Space and explicit project grant are required; current Platform
+capacity is separate. Generic API bearer, service key, existing client or cookie
+reuse, unchecked email and fallback issuer are prohibited.
 
-src/reader.ts defines a minimal typed, disabled read seam. Only test fixtures
-can return status/evidence now. A future enabled profile requires its own
-reviewed public PKCE presenter/resource/callback and exact independent
-Celladore issuer, current verified account/Person/Space and explicit local
-read grant. Reuse shared Identity owner proof and Platform commercial
-entitlement/admission only where needed (no second Space/billing authority).
-Do not introduce a general token field, copied bearer, service key, cookie
-reuse, DCR or fallback issuer. Existing retained authorized own-data reads
-must remain distinct from new commercial capacity. Verify fresh current
-read grant, exact task binding and bounded response before preview.
+Read pair `baton.tasks.read baton.space.owner.read`; current scoped project/list/
+get with bounded pages (default20/max50, offset <=10000). Exact opaque task
+revision is lower-case 64 hex. Read details plus bounded evidence records
+(IDs/kind/verification/times, no URI), decision summaries and handoff state.
+Distinct `baton.tasks.create` title-only and `baton.tasks.write` conditional
+frame, separate stable operation ID/read receipt. No generic status/priority/
+recipient PATCH. Claims, handoffs, evidence, verification and close are separate
+protected operations: current demo is synthetic, not an implemented remote port.
+Actual Identity/Platform/Baton registration, production privacy and grant checks,
+real protected endpoints, native desktop OAuth, encrypted persistent outbox,
+revocation, real Claude/Codex handoff and return remain release gates. No live
+endpoint, token, checkout, directory submission or public package was invoked.
 
-Before **any** future read, show the exact intended task UUID and recipient;
-send only that ID after explicit current approval. Never send note names,
-paths, body, selected text, attachments or vault identifiers. Validate
-provenance, status, exact task and evidence link metadata from the real
-authorized read response; treat all arbitrary evidence URIs as untrusted
-and require a separate safe reviewed disclosure/allowlist. Never auto-open
-or upload evidence. A future status/evidence writeback must be explicitly
-previewed then update only the exact plugin-owned block with current editor
-and conflict checks. No task creation or remote write is proposed here.
-
-Publishing requires a separate decision: the official
-[community submission](https://docs.obsidian.md/community-directory/submission-requirements-for-plugins)
-and [release](https://docs.obsidian.md/plugins/releasing/submit-plugin)
-procedures expect a public source repository, exact release tag matching
-manifest version and release assets. This package remains a subdirectory
-in the existing source repository; dedicated publication packaging/repository
-review and actual isolated desktop acceptance are still required. Nothing
-here changes another plugin's license or invokes a publication workflow.
-
-See [full product and architecture scope](SCOPE.md) for the planned gated MVP,
-authority model, privacy boundaries, delivery phases and acceptance matrix.
+See [full product and architecture scope](SCOPE.md) for delivered vs gated
+features, trust boundaries, delivery phases and acceptance matrix. Community
+submission [requirements](https://docs.obsidian.md/community-directory/submission-requirements-for-plugins)
+and [release](https://docs.obsidian.md/plugins/releasing/submit-plugin) need
+separate exact release/package repository review; source-only candidate here.

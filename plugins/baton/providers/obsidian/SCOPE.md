@@ -49,9 +49,9 @@ is not a connected MVP.
 
 | Phase | Priority | Actual or planned | Acceptance boundary |
 |---|---|---|---|
-| A. Local bridge | P0 | Implemented source in #24, locally built/typed, eight synthetic tests; real app acceptance pending | Active note link with exact task UUID, local preview, explicit append, no network, idempotent same link, conflicts and note switch/rename denied; actual test vault desktop acceptance |
+| A. Local bridge | P0 | Implemented richer local source in #24, locally built/typed and synthetic entrypoint tested; real app acceptance pending | Explicit v1/v2 link management, selected context draft preview, session-only index/outbox, isolated synthetic sidebar graph and conflict-aware return; no network; actual test vault desktop acceptance |
 | B. Personal read bridge | P0 | Planned, blocked on verified personal OAuth and scoped API | User signs in through reviewed independent Celladore issuer; choose exact personal Space/project; selected link resolves only with current grant; read-only status and approved evidence reference, clear stale/denied/unknown distinction, manual writeback |
-| C. Controlled execution bridge | P0 for pilot | Planned, blocked on protected create/update/evidence/handoff contracts | Explicit preview/confirmation; narrow task create, allowed status update, one real Claude/Codex handoff with authorized recipient, revocation/collision/replay handling; offline drafts reconcile safely. No team writes |
+| C. Controlled execution bridge | P0 for pilot | Planned, blocked on protected create/update/evidence/handoff contracts | Explicit preview/confirmation; title-only create, separately revision-guarded frame, then independently protected actions and one real Claude/Codex handoff with authorized recipient, revocation/collision/replay handling; offline drafts reconcile safely. No team writes |
 | D. Knowledge-to-work graph | P1/P2 | Planned after pilot evidence | Local backlink/evidence/decision/dependency views over explicitly enrolled links, non-default opt-in encrypted outbox and reconciliation, additional verified model/providers, optional team/seat admission after independent review, mobile compatibility testing |
 
 P0 is the complete gated MVP, not entire roadmap. Prioritize real Claude
@@ -363,3 +363,32 @@ email linking, hidden telemetry, private/proprietary note data ingestion,
 attachment upload by default, guessed provider features, destructive
 remote deletion in MVP, public install/production activation or IP/license
 change. A roadmap is not authorization to implement or deploy these.
+
+## Implemented local workbench and exact proposed backend seam
+
+The expanded #24 includes actual desktop sidebar/commands, local versioned
+link management, selected-context draft previews, session-only outbox,
+explicit synthetic graph and lifecycle, receipt reconciliation after ambiguous
+timeout and manual synthetic note writeback with revision and editor conflicts.
+The session queue and index are memory-only, bounded and discarded on unload;
+persistent encrypted outbox, durable multi-vault identity, native authorization,
+real task reads/writes and actual agent handoff are still acceptance gates.
+
+The independently coordinated dormant Baton port now has exact proposed
+`celladore-baton-obsidian`, issuer `https://identity.celladoresystems.com/`,
+resource `https://app.baton.celladoresystems.com/api/obsidian-sync` (not live),
+S256 state/PKCE and desktop `http://127.0.0.1:<1024..65535>/oauth2redirect/celladore-baton-obsidian`.
+Read `baton.tasks.read baton.space.owner.read` and explicit project grant;
+current capacity and separate `baton.tasks.create` for title-only create
+(max256 UTF8 bytes), `baton.tasks.write` for conditional frame (description
+max4000 bytes, 1..8 distinct exact criteria, supported validation and closeout
+requirement). Opaque task revision lowercase64 hex. Each page defaults20/max50,
+offset <=10000. Evidence projection has id/kind/verification/times, no raw URI,
+label or digest. Decision summary and handoff records have separate bounded
+fields. Exact create/frame operation IDs and receipt lookup reconcile ambiguity;
+no generic status, priority, recipient or body patch. A real handoff must be a
+separately guarded operation with exact recipient/acknowledgement/evidence/
+verification and human review. No credentials, live endpoint or capacity
+activation inferred from these proposed identifiers. `src/contract.ts` is a
+typed disabled port only. The synthetic fixture must never use real note
+content or be taken as remote readback.

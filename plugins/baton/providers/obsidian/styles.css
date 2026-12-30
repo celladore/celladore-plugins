@@ -1,0 +1,13 @@
+/* Scoped to Baton panels; use Obsidian theme variables, no global overrides. */
+.baton-workbench { display: flex; flex-direction: column; gap: .65rem; }
+.baton-workbench .baton-card { border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: .8rem; margin: .4rem 0; overflow-wrap: anywhere; }
+.baton-workbench .baton-badge { border: 1px solid var(--background-modifier-border); border-radius: 6px; padding: .45rem .6rem; font-weight: 600; }
+.baton-workbench .baton-offline { color: var(--text-muted); }
+.baton-workbench .baton-synthetic { color: var(--text-accent); }
+.baton-workbench .baton-field { display:flex; flex-direction:column; gap:.3rem; margin:.2rem 0; }
+.baton-workbench .baton-field input, .baton-workbench .baton-field textarea { width:100%; box-sizing:border-box; }
+.baton-workbench .baton-preview { white-space:pre-wrap; overflow-wrap:anywhere; max-height:18rem; overflow:auto; border:1px solid var(--background-modifier-border); padding:.5rem; }
+.baton-workbench .baton-message { color:var(--text-muted); }
+.baton-workbench .baton-handoff { border-left:3px solid var(--interactive-accent); padding-left:.65rem; margin:.5rem 0; }
+.baton-workbench button { margin:.15rem .25rem .15rem 0; max-width:100%; white-space:normal; }
+.baton-workbench button:focus-visible, .baton-workbench input:focus-visible, .baton-workbench textarea:focus-visible { outline:2px solid var(--interactive-accent); outline-offset:2px; }

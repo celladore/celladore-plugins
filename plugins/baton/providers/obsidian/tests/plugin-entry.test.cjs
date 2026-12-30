@@ -1,12 +1,16 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const Module=require('node:module');
+const waitFor=async(check)=>{for(let i=0;i<100;i++){const value=check();if(value)return value;await new Promise(r=>setTimeout(r,5));}throw Error('Expected UI change not observed');};
 const id='11111111-1111-4111-8111-111111111111';
 const other='22222222-2222-4222-8222-222222222222';
 // Synthetic editor/vault host only. No Obsidian app or actual vault path.
 class Element {
-  constructor(tag='div',opts={}){this.tag=tag;this.text=opts.text||'';this.children=[];this.events={};this.value='';this.disabled=false;}
+  constructor(tag='div',opts={}){this.tag=tag;this.text=opts.text||'';this.children=[];this.events={};this.value='';this.disabled=false;this.checked=false;}
   createEl(tag,opts={}){const el=new Element(tag,opts);this.children.push(el);return el;}
+  createDiv(opts={}){return this.createEl('div',opts);}
+  createSpan(opts={}){return this.createEl('span',opts);}
+  addClass(){}
   empty(){this.children=[];}
   setText(text){this.text=text;}
   focus(){}
@@ -28,22 +32,26 @@ class MarkdownView{
     this.editor={
       value:text,writes:0,
       getValue(){return this.value;},
+      getSelection(){return 'Marked synthetic excerpt';},
       offsetToPos(offset){return offset;},
       replaceRange(text,from,to){
-        assert.equal(from,this.value.length);assert.equal(to,from);
+        assert.ok(from>=0&&to>=from&&to<=this.value.length);
         this.value=this.value.slice(0,from)+text+this.value.slice(to);this.writes++;
       }
     };
   }
 }
+class ItemView {constructor(leaf){this.app=leaf.app;this.contentEl=new Element();}}
 class Plugin {
-  constructor(app){this.app=app;this.commands={};}
+  constructor(app){this.app=app;this.commands={};this.views={};}
   addCommand(command){this.commands[command.id]=command;}
+  registerView(type,factory){this.views[type]=factory;}
+  addRibbonIcon(){}
 }
 class Notice {constructor(message){notices.push(message);}}
 const originalLoad=Module._load;
 Module._load=function(name,parent,isMain){
-  if(name==='obsidian')return {Plugin,Modal,Notice,TFile,MarkdownView};
+  if(name==='obsidian')return {Plugin,Modal,Notice,TFile,MarkdownView,ItemView};
   return originalLoad.apply(this,arguments);
 };
 const Baton=require('../dist/package/main.js').default;
@@ -51,11 +59,11 @@ Module._load=originalLoad;
 function host(note='Synthetic private note\n') {
   const view=new MarkdownView('Synthetic.md',note);
   let active=view;
-  const app={workspace:{getActiveViewOfType:()=>active}};
+  const app={workspace:{getActiveViewOfType:()=>active,getLeavesOfType:()=>[],getRightLeaf:()=>null}};
   const plugin=new Baton(app);plugin.onload();
   const select=(v)=>{active=v;};
   function command(name) {plugin.commands[name].editorCallback(view.editor,view);return modal;}
-  return {view,select,command};
+  return {view,select,command,plugin,app};
 }
 function preview(dialog,task=id){
   const input=dialog.contentEl.find('input');
@@ -84,16 +92,18 @@ test('real compiled command requires preview then explicit apply; never changes 
   const status=command('preview-linked-task');
   assert.equal(status.contentEl.find('button','Refresh status (unavailable)').disabled,true);
 });
-test('changing the task input invalidates prior preview and rejects different link',()=>{
+test('changing task input invalidates prior preview; second explicit link preserves first',()=>{
   const {view,command}=host();
   const dialog=command('link-selected-note');
   const apply=preview(dialog);
   const input=dialog.contentEl.find('input');input.value=other;input.fire('input');
   assert.equal(apply.disabled,true);apply.fire('click');assert.equal(view.editor.writes,0);
   preview(dialog,other).fire('click');assert.equal(view.editor.writes,1);
-  const conflict=command('link-selected-note');
-  assert.equal(preview(conflict,id).disabled,true);
-  assert.equal(view.editor.writes,1);
+  const addition=command('link-selected-note');
+  assert.equal(preview(addition,id).disabled,false);
+  preview(addition,id).fire('click');
+  assert.equal(view.editor.writes,2);
+  assert.ok(view.editor.value.includes(id)&&view.editor.value.includes(other));
 });
 test('intervening content, selected note switch, and rename all prevent write',()=>{
   for(const mutation of [
@@ -110,4 +120,57 @@ test('intervening content, selected note switch, and rename all prevent write',(
     assert.equal(h.view.editor.writes,0);
     assert.equal(h.view.editor.value,prior);
   }
+});
+
+test('compiled entrypoint manage links explicitly unlinks only selected managed task',()=>{
+  const h=host();
+  preview(h.command('link-selected-note'),id).fire('click');
+  preview(h.command('link-selected-note'),other).fire('click');
+  const dialog=h.command('manage-links'), input=dialog.contentEl.find('input');
+  input.value=id;input.fire('input');dialog.contentEl.find('button','Preview unlink').fire('click');
+  const apply=dialog.contentEl.find('button','Apply reviewed local patch');
+  assert.equal(apply.disabled,false);
+  const prior=h.view.editor.value;assert.ok(prior.includes(id));
+  apply.fire('click');
+  assert.ok(!h.view.editor.value.includes(id)&&h.view.editor.value.includes(other));
+  assert.ok(h.view.editor.value.startsWith('Synthetic private note'));
+});
+test('compiled local draft never copies note or selection until explicit marked selection action',async()=>{
+  const h=host();
+  const dialog=h.command('prepare-draft');
+  const inputs=dialog.contentEl.children.filter(el=>el.tag==='label');
+  const project=inputs[0].find('input'),title=inputs[1].find('input');
+  project.value='55555555-5555-4555-8555-555555555555';
+  assert.equal(title.value,'');
+  dialog.contentEl.find('button','Use marked selection as title').fire('click');
+  assert.equal(title.value,'Marked synthetic excerpt');
+  const queue=inputs.at(-1).find('input');queue.checked=true;queue.fire('change');
+  dialog.contentEl.find('button','Preview title-only create draft').fire('click');
+  await waitFor(()=>!dialog.contentEl.find('button','Save reviewed draft locally').disabled);
+  const body=dialog.contentEl.find('pre').text;
+  assert.match(body,/Marked synthetic excerpt/);
+  assert.doesNotMatch(body,/Synthetic.md|Synthetic private note/);
+  const save=dialog.contentEl.find('button','Save reviewed draft locally');
+  assert.equal(save.disabled,false);save.fire('click');
+  assert.equal(h.view.editor.writes,0);
+  assert.match(notices.at(-1),/not sent/);
+});
+test('workbench view loads only local state and clearly labeled synthetic demo',async()=>{
+  const h=host();
+  const factory=h.plugin.views['celladore-baton-workbench'];
+  const view=factory({app:h.app});await view.onOpen();
+  assert.ok(view.contentEl.find('p','Disconnected | Personal Space only | Local draft mode'));
+  view.contentEl.find('button','Start synthetic sample workspace').fire('click');
+  assert.ok(view.contentEl.find('p','SYNTHETIC · not connected · not real evidence'));
+  assert.ok(view.contentEl.find('button','Preview synthetic create'));
+  view.contentEl.find('button','Preview synthetic create').fire('click');
+  const queued=await waitFor(()=>{const b=modal.contentEl.find('button','Queue synthetic action');return b&&!b.disabled?b:null;});
+  queued.fire('click');
+  view.contentEl.find('button','Simulate timeout after commit').fire('click');
+  const reconcile=await waitFor(()=>view.contentEl.find('button','Reconcile synthetic receipt'));
+  reconcile.fire('click');
+  await waitFor(()=>view.contentEl.find('strong','create · accepted · SYNTHETIC'));
+  view.contentEl.find('button','Reset/exit synthetic sample').fire('click');
+  assert.ok(!view.contentEl.find('p','SYNTHETIC · not connected · not real evidence'));
+  await view.onClose();
 });

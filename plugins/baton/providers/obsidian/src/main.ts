@@ -1,13 +1,15 @@
 import {Editor, MarkdownView, Modal, Notice, Plugin, TFile} from 'obsidian';
 import type {App} from 'obsidian';
-import {inspect, parseTaskId, planLink, taskUrl} from './link';
-import type {LinkPlan, TaskId} from './link';
+import {parseTaskId, taskUrl} from './link';
+import type {TaskId} from './link';
+import {inspectMappings,planMapping,type MappingPlan} from './mappings';
+import {randomId} from './workbench';
+import {VIEW,WorkbenchState,WorkbenchView,MappingModal,LocalDraftModal,selected,type Selection} from './views';
 import {disabledReader} from './reader';
 
-type Selection = {view:MarkdownView;file:TFile;path:string;editor:Editor;original:string};
 class LinkModal extends Modal {
-  private planned:LinkPlan|null = null;
-  constructor(app:App, private readonly selection:Selection) {super(app);}
+  private planned:MappingPlan|null = null;
+  constructor(app:App, private readonly selection:Selection,private readonly state:WorkbenchState) {super(app);}
   onOpen() {
     this.contentEl.empty();
     this.titleEl.setText('Link note to Baton task');
@@ -27,27 +29,30 @@ class LinkModal extends Modal {
       reset();
       const id=parseTaskId(input.value);
       if(!id){message.setText('Use a full canonical Baton task UUID or exact task link.'); return;}
-      const plan=planLink(this.selection.original,id);
+      const plan=planMapping(this.selection.original,'add',id,randomId);
       if(plan.kind==='conflict'){message.setText('A different or edited Baton metadata block exists. No changes made. Review the note manually.');return;}
       if(plan.kind==='unchanged'){message.setText('This exact local task is already linked. No changes needed.');return;}
+      if(plan.value&&!this.state.index.owns(plan.value.noteId,this.selection.file)){message.setText('Conflicting local note identity. No changes made.');return;}
       this.planned=plan;
-      preview.setText(plan.append);
-      message.setText('Only this block will be appended to the selected note. Task is not verified.');
+      preview.setText(plan.text);
+      message.setText('Only this managed block will be appended or updated. Task is not verified.');
       applyButton.disabled=false;
     });
     applyButton.addEventListener('click',()=>{
       const plan=this.planned;
       this.planned=null;
       applyButton.disabled=true;
-      if(!plan||plan.kind!=='append')return;
+      if(!plan||plan.kind!=='change')return;
       const view=this.app.workspace.getActiveViewOfType(MarkdownView);
       // Never modify an inactive note or overwrite an editor change since preview.
       if(view!==this.selection.view || view.file!==this.selection.file || view.file.path!==this.selection.path
-          || view.editor!==this.selection.editor || view.editor.getValue()!==this.selection.original){
+          || view.editor!==this.selection.editor || view.editor.getValue()!==this.selection.original
+          || plan.value&&!this.state.index.owns(plan.value.noteId,this.selection.file)){
         message.setText('The selected note or content changed. Nothing written. Close and preview again.');return;
       }
-      const end=view.editor.offsetToPos(this.selection.original.length);
-      view.editor.replaceRange(plan.append,end,end,'baton-local-link');
+      view.editor.replaceRange(plan.text,view.editor.offsetToPos(plan.from),view.editor.offsetToPos(plan.to),'baton-local-link');
+      if(plan.value)this.state.index.observe(plan.value,this.selection.file,this.selection.path);
+      this.state.changed();
       new Notice('Baton local link saved. No task or remote record was changed.');
       this.close();
     });
@@ -56,12 +61,12 @@ class LinkModal extends Modal {
 }
 
 class StatusModal extends Modal {
-  constructor(app:App, private readonly id:TaskId){super(app);}
+  constructor(app:App, private readonly ids:readonly TaskId[]){super(app);}
   onOpen(){
     this.titleEl.setText('Baton linked task status');
-    this.contentEl.createEl('p',{text:'Linked task: '+taskUrl(this.id)});
+    for(const id of this.ids)this.contentEl.createEl('p',{text:'Linked task: '+taskUrl(id)});
     this.contentEl.createEl('p',{text:'Status and evidence: not verified. A dedicated personal Baton read connection has not been approved or enabled.'});
-    this.contentEl.createEl('p',{text:'A future explicit read would send only this task UUID, not the selected note. No request has been sent.'});
+    this.contentEl.createEl('p',{text:'A future explicit read would send only a selected task UUID, not the note. No request has been sent.'});
     const button=this.contentEl.createEl('button',{text:'Refresh status (unavailable)'});
     // Do not enable via configuration or a substituted adapter.
     button.disabled=true;
@@ -71,22 +76,52 @@ class StatusModal extends Modal {
 }
 
 export default class BatonObsidianPlugin extends Plugin {
+  private readonly state=new WorkbenchState();
+  async openWorkbench(){
+    const workspace=this.app.workspace;
+    let leaf=workspace.getLeavesOfType(VIEW)[0];
+    if(!leaf){const next=workspace.getRightLeaf(false);if(!next)return;leaf=next;
+      await leaf.setViewState({type:VIEW,active:true});}
+    await workspace.revealLeaf(leaf);
+  }
   onload(){
+    this.registerView(VIEW,leaf=>new WorkbenchView(leaf,this.state));
+    this.addRibbonIcon('list-checks','Open Baton workbench',()=>void this.openWorkbench());
+    this.addCommand({id:'open-workbench',name:'Open Baton workbench',callback:()=>void this.openWorkbench()});
+    this.addCommand({id:'manage-links',name:'Manage selected note task links',editorCallback:(editor,view)=>{
+      const s=selected(editor,view);
+      if(!s){new Notice('Open a Markdown note first.');return;}
+      new MappingModal(this.app,s,this.state).open();
+    }});
+    this.addCommand({id:'prepare-draft',name:'Prepare task or handoff draft (local)',editorCallback:(editor,view)=>{
+      const s=selected(editor,view);
+      if(!s){new Notice('Open a Markdown note first.');return;}
+      new LocalDraftModal(this.app,s,this.state).open();
+    }});
+    this.addCommand({id:'index-selected-note',name:'Index selected note in local workbench',editorCallback:(editor,view)=>{
+      const s=selected(editor,view);
+      if(!s){new Notice('Open a Markdown note first.');return;}
+      const current=inspectMappings(s.original);
+      if(current.kind!=='mapped'||!this.state.observe(s)){new Notice('No unambiguous multi-link mapping. Review the note locally.');return;}
+      new Notice('Indexed this note locally for this session only.');
+      void this.openWorkbench();
+    }});
     this.addCommand({id:'link-selected-note',name:'Link selected note to a Baton task',
       editorCallback:(editor,view)=>{
         if(!(view instanceof MarkdownView)||!(view.file instanceof TFile)||view.editor!==editor){
           new Notice('Open a Markdown note first.');return;
         }
-        new LinkModal(this.app,{view,file:view.file,path:view.file.path,editor,original:editor.getValue()}).open();
+        new LinkModal(this.app,{view,file:view.file,path:view.file.path,editor,original:editor.getValue()},this.state).open();
       }});
     this.addCommand({id:'preview-linked-task',name:'Preview linked Baton task status',
       editorCallback:(editor,view)=>{
         if(!(view instanceof MarkdownView)||!(view.file instanceof TFile)||view.editor!==editor){
           new Notice('Open a Markdown note first.');return;
         }
-        const state=inspect(editor.getValue());
-        if(state.kind!=='linked'){new Notice('No unambiguous Baton link in this note.');return;}
-        new StatusModal(this.app,state.taskId).open();
+        const state=inspectMappings(editor.getValue());
+        if(state.kind!=='legacy'&&state.kind!=='mapped'){new Notice('No unambiguous Baton link in this note.');return;}
+        new StatusModal(this.app,state.kind==='legacy'?[state.taskId]:state.value.taskIds).open();
       }});
   }
+  onunload(){this.state.dispose();}
 }
