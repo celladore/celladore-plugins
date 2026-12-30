@@ -141,6 +141,7 @@ def build(output: Path):
         for name, data in sorted(files.items()):
             info = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             info.compress_type = ZIP_DEFLATED
+            info.create_system = 3
             info.external_attr = 0o644 << 16
             archive.writestr(info, data)
     return list(sorted(files))
