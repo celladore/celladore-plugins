@@ -56,9 +56,9 @@ class Session {
     await new Promise((resolve,reject)=>{ const timer=setTimeout(()=>reject(Error('CDP socket timeout')),4000); ws.addEventListener('open',()=>{clearTimeout(timer); resolve();},{once:true}); ws.addEventListener('error',()=>{clearTimeout(timer);reject(Error('CDP socket failed'));},{once:true}); });
     return new Session(ws);
   }
-  send(method,params={}) {
+  send(method,params={},timeout=4000) {
     const id=++this.sequence;
-    return new Promise((resolve,reject)=>{ const timer=setTimeout(()=>{this.pending.delete(id);reject(Error('CDP timeout: '+method));},4000); this.pending.set(id,{resolve,reject,timer}); this.ws.send(JSON.stringify({id,method,params})); });
+    return new Promise((resolve,reject)=>{ const timer=setTimeout(()=>{this.pending.delete(id);reject(Error('CDP timeout: '+method));},timeout); this.pending.set(id,{resolve,reject,timer}); this.ws.send(JSON.stringify({id,method,params})); });
   }
   async evaluate(fn,...args) {
     const expression='('+fn.toString()+')(...'+JSON.stringify(args)+')';
@@ -82,10 +82,10 @@ class Session {
       const r=element.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2};
     },selector,label,scope);
   }
-  async click(selector,label=null,scope='body'){
+  async click(selector,label=null,scope='body',timeout=4000){
     const point=await wait('unique visible control '+(label??selector),()=>this.point(selector,label,scope));
-    await this.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});
-    await this.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
+    await this.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point},timeout);
+    await this.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point},timeout);
   }
   async key(key,code,modifiers=0){
     const windowsVirtualKeyCode={KeyA:65,KeyP:80,Escape:27}[code];
@@ -110,6 +110,11 @@ async function pageWith(predicate) {
   return null;
 }
 function xdo(...args) { execFileSync(keyboard,args,{timeout:7000,stdio:'ignore'}); }
+// Visible X windows of the exact spawned app (no window manager under Xvfb).
+function appWindows() {
+  try { return execFileSync(keyboard,['search','--onlyvisible','--pid',String(child.pid)],{timeout:7000,encoding:'utf8'}).split('\n').filter(id=>/^[0-9]+$/.test(id)); }
+  catch { return []; }
+}
 async function command(name){
   await cdp.key('p','KeyP',2);
   await wait('command palette',()=>cdp.point('.prompt input',null));
@@ -189,11 +194,24 @@ async function main(){
   assert.ok(listeners.length>0&&listeners.every(s=>/127\.0\.0\.1:9229\s/.test(s)),'Native debug transport not restricted to loopback');
   await reportNativeRendererPhase('vault manager');
   passed('official Obsidian desktop GUI launched in fresh isolated profile');
-  await cdp.click('button','Open');
-  await delay(1200);
-  // Native OS folder picker: use keyboard, never a path outside the fixture.
-  xdo('key','ctrl+l'); xdo('type','--clearmodifiers',vault); xdo('key','Return');
-  await delay(1200); xdo('key','Return');
+  // The native GTK picker is modal: the renderer does not answer the CDP
+  // mouse event until it closes. Drive the owned dialog concurrently.
+  const before=new Set(appWindows());
+  const open=cdp.click('button','Open','body',45000);
+  const picker=(async()=>{
+    const dialog=await wait('owned native folder picker window',()=>appWindows().find(id=>!before.has(id)),15000);
+    // No window manager under Xvfb: give the exact new app window focus.
+    xdo('windowfocus','--sync',dialog);
+    await delay(500);
+    // Native OS folder picker: use keyboard, never a path outside the fixture.
+    xdo('key','ctrl+l'); xdo('type','--clearmodifiers',vault); xdo('key','Return');
+    await delay(1200); xdo('key','Return');
+  })();
+  const [mouseResult,pickerResult]=await Promise.allSettled([open,picker]);
+  if(pickerResult.status!=='fulfilled')throw pickerResult.reason;
+  // The old manager target may close as the new vault opens; the following
+  // vault renderer and note checks, not this acknowledgement, prove it.
+  if(mouseResult.status!=='fulfilled')console.log('Vault manager mouse response ended after native picker: '+mouseResult.reason.message);
   cdp.close();
   cdp=await wait('synthetic vault file explorer',()=>pageWith(async s=>(await s.body()).includes('Synthetic-note')),35000);
   await reportNativeRendererPhase('synthetic vault');
@@ -259,4 +277,11 @@ main().catch(async error=>{
   console.error(error.message);
   if(cdp){try{console.error('Synthetic window text:',(await cdp.body()).slice(0,1500));}catch{}}
   process.exitCode=1;
-}).finally(()=>{cdp?.close();if(child&&!child.killed)child.kill('SIGTERM');});
+}).finally(()=>{
+  cdp?.close();
+  if(child&&child.exitCode===null&&child.signalCode===null){
+    // A native modal can ignore SIGTERM; never let it hold the job open.
+    child.kill('SIGTERM');
+    setTimeout(()=>{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');},5000).unref();
+  }
+});
