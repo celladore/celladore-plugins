@@ -22,7 +22,9 @@ const notices=[];
 let modal;
 class Modal {
   constructor(app){this.app=app;this.contentEl=new Element();this.titleEl=new Element('h2');}
-  open(){modal=this;this.onOpen();}
+  // Like Obsidian 1.16: open() records the document text selection on the
+  // modal's own `selection` property before onOpen runs.
+  open(){this.shouldRestoreSelection=true;this.selection={rangeCount:0};modal=this;this.onOpen();}
   close(){this.onClose();}
 }
 class TFile{constructor(path){this.path=path;}}

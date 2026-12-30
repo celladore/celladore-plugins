@@ -1,0 +1,29 @@
+name: Validate Baton Obsidian Linux desktop
+on:
+  pull_request:
+    paths:
+      - 'plugins/baton/providers/obsidian/**'
+      - '.github/workflows/validate-baton-obsidian-native.yml'
+permissions:
+  contents: read
+jobs:
+  native-linux:
+    if: github.repository == 'celladore/celladore-plugins' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: plugins/baton/providers/obsidian
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: plugins/baton/providers/obsidian/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - name: Official Obsidian 1.16.2 Linux desktop (synthetic fixture only)
+        run: bash tools/native-linux-acceptance.sh
