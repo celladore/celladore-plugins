@@ -72,3 +72,13 @@ test('compiled selected note change during asynchronous bootstrap blocks create 
  await wait(()=>m.contentEl.find('p','Preview expired or current local approval unavailable. Nothing sent.'));
  assert.equal(writes,0);assert.equal(f.editor.writes,0);m.close();
 });
+test('compiled explicit cancel during asynchronous bootstrap revokes the pending approval before dispatch',async()=>{
+ let loads=0,writes=0,finish;
+ const {m,confirm}=await setup({getSession:async()=>{
+   if(++loads===4)await new Promise(resolve=>finish=resolve);return binding;
+ },create:async()=>{writes++;return null;}});
+ confirm.fire();await wait(()=>finish);
+ m.contentEl.find('button','Cancel preview').fire();finish();
+ await wait(()=>m.contentEl.find('p','Preview expired or current local approval unavailable. Nothing sent.'));
+ assert.equal(writes,0);m.close();
+});

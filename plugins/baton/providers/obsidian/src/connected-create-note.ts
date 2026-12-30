@@ -38,10 +38,10 @@ export class ConnectedCreateNoteModal extends Modal {
     const status=root.createEl('p',{text:'Only an explicitly reviewed title and selected project will be sent.',attr:{role:'status','aria-live':'polite'}});
     const projects=root.createDiv();
     const title=root.createEl('label',{text:'Task title (review before sending)'}).createEl('input',{type:'text'});
-    const region=root.createDiv();
+    const region=root.createDiv();let approvalGeneration=0;
     const run=(fn:()=>Promise<void>)=>{if(this.busy||!active())return;this.busy=true;void fn().catch(()=>{if(active())status.setText('Unavailable; do not repeat an unknown create.');}).finally(()=>{this.busy=false;});};
-    const clear=()=>{if(this.preview)s.cancel(this.preview.mutation.request.operationId);this.preview=null;region.empty();};
-    title.addEventListener('input',()=>{if(!this.busy&&!this.sent)clear();});
+    const clear=()=>{approvalGeneration++;if(this.preview)s.cancel(this.preview.mutation.request.operationId);this.preview=null;region.empty();};
+    title.addEventListener('input',()=>{if(!this.sent)clear();});
     const choose=(offset=0)=>run(async()=>{
       if(this.sent||!this.unchanged())return;
       clear();const page=await s.listProjects({offset});if(!active())return;projects.empty();
@@ -90,9 +90,9 @@ export class ConnectedCreateNoteModal extends Modal {
     };
     button(root,'Preview title-only create',()=>run(async()=>{
       if(this.sent||!this.projectId||!this.unchanged())return;
-      clear();const proposed=normalizeText(title.value);if(!boundedText(proposed,256)){status.setText('Enter a reviewed title of at most 256 UTF-8 bytes.');return;}
+      clear();const generation=approvalGeneration,proposed=normalizeText(title.value);if(!boundedText(proposed,256)){status.setText('Enter a reviewed title of at most 256 UTF-8 bytes.');return;}
       const p=await s.preview({kind:'create',request:{projectId:this.projectId,operationId:s.operationId(),title:proposed}});
-      if(!active()||!p||!this.unchanged()){if(p)s.cancel(p.mutation.request.operationId);return;}
+      if(!active()||generation!==approvalGeneration||!p||!this.unchanged()){if(p)s.cancel(p.mutation.request.operationId);return;}
       this.preview=p;region.createEl('pre',{text:JSON.stringify(p.mutation,null,2),cls:'baton-preview'});
       status.setText('Review the exact selected title and destination before sending.');
       if(this.recovery){
@@ -103,8 +103,8 @@ export class ConnectedCreateNoteModal extends Modal {
         }));
       }
       button(region,'Confirm reviewed title create',()=>run(async()=>{
-        if(this.preview!==p||this.sent||!this.unchanged()||normalizeText(title.value)!==proposed){clear();status.setText('Local note or preview changed; nothing sent.');return;}
-        this.preview=null;const r=await s.confirm(p,()=>active()&&!this.sent&&this.unchanged()&&normalizeText(title.value)===proposed);if(!active())return;
+        if(this.preview!==p||generation!==approvalGeneration||this.sent||!this.unchanged()||normalizeText(title.value)!==proposed){clear();status.setText('Local note or preview changed; nothing sent.');return;}
+        this.preview=null;const r=await s.confirm(p,()=>active()&&generation===approvalGeneration&&!this.sent&&this.unchanged()&&normalizeText(title.value)===proposed);if(!active())return;
         if(!r){clear();status.setText('Preview expired or current local approval unavailable. Nothing sent.');return;}
         this.sent=true;
         if(r.state==='uncertain'){recover(p.mutation.request.operationId);return;}
