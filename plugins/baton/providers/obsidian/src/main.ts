@@ -7,6 +7,9 @@ import {randomId} from './workbench';
 import {VIEW,WorkbenchState,WorkbenchView,MappingModal,LocalDraftModal,selected,type Selection} from './views';
 import {disabledReader} from './reader';
 import {LocalArchive} from './vault-archive';
+import {ConnectedWorkflowModal} from './connected-view';
+import {ConnectedWritebackModal} from './connected-writeback';
+import {ConnectedCreateNoteModal} from './connected-create-note';
 
 class LinkModal extends Modal {
   private planned:MappingPlan|null = null;
@@ -90,6 +93,7 @@ export default class BatonObsidianPlugin extends Plugin {
     this.state.archive=new LocalArchive({load:()=>this.loadData(),save:value=>this.saveData(value)},this.state.local);
     this.registerView(VIEW,leaf=>new WorkbenchView(leaf,this.state));
     this.addRibbonIcon('list-checks','Open Baton workbench',()=>void this.openWorkbench());
+    this.addCommand({id:'connected-workflow',name:'Connected workflow (unavailable)',callback:()=>new ConnectedWorkflowModal(this.app,null).open()});
     this.addCommand({id:'open-workbench',name:'Open Baton workbench',callback:()=>void this.openWorkbench()});
     this.addCommand({id:'manage-links',name:'Manage selected note task links',editorCallback:(editor,view)=>{
       const s=selected(editor,view);
@@ -117,6 +121,12 @@ export default class BatonObsidianPlugin extends Plugin {
         }
         new LinkModal(this.app,{view,file:view.file,path:view.file.path,editor,original:editor.getValue()},this.state).open();
       }});
+    this.addCommand({id:'connected-create-note',name:'Create task from note (connection unavailable)',editorCallback:(editor,view)=>{
+      const s=selected(editor,view);if(s)new ConnectedCreateNoteModal(this.app,s,this.state,null).open();
+    }});
+    this.addCommand({id:'connected-status-writeback',name:'Refresh linked status (connection unavailable)',editorCallback:(editor,view)=>{
+      const s=selected(editor,view);if(s)new ConnectedWritebackModal(this.app,s,this.state,null).open();
+    }});
     this.addCommand({id:'preview-linked-task',name:'Preview linked Baton task status',
       editorCallback:(editor,view)=>{
         if(!(view instanceof MarkdownView)||!(view.file instanceof TFile)||view.editor!==editor){

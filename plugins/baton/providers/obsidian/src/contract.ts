@@ -11,6 +11,7 @@ export const PROPOSED_PROFILE=Object.freeze({
   createScope:'baton.tasks.create',
   frameScope:'baton.tasks.write',
   selfClaimScope:'baton.tasks.claim.self',
+  delegateScope:'baton.tasks.delegate',
   decisionResolveScope:'baton.tasks.decision.resolve',
   evidenceVerifyScope:'baton.tasks.evidence.verify',
   closeScope:'baton.tasks.close',
@@ -39,6 +40,10 @@ export interface FrameOutcome {status:'framed'|'replayed'|'conflict';operationId
 export interface RecordedReceipt {status:'recorded';operationId:TaskId;task:TaskDetail}
 export interface SelfClaimRequest {projectId:TaskId;taskId:TaskId;operationId:TaskId;expectedRevision:TaskRevision}
 export interface SelfClaimOutcome {status:'claimed'|'replayed'|'conflict';operationId:TaskId;task:TaskDetail}
+export interface AdmittedAgent {admissionId:TaskId;label:string;expiresAt:string}
+export interface DelegateRequest extends SelfClaimRequest {admissionId:TaskId}
+export interface DelegateOutcome {status:'delegated'|'replayed'|'conflict';operationId:TaskId;task:TaskDetail;delegationId?:TaskId}
+export interface RecordedDelegation {status:'recorded';operationId:TaskId;task:TaskDetail;delegationId:TaskId}
 export type OwnerAction='decision_resolve'|'evidence_verify'|'close';
 export interface OwnerActionQuery {projectId:TaskId;taskId:TaskId;action:OwnerAction;entityId:TaskId}
 export interface OwnerActionContext {action:OwnerAction;entityId:TaskId;state:string;revision:TaskRevision;criterionId?:TaskId}
@@ -50,7 +55,9 @@ export interface RecordedOwnerReceipt {status:'recorded';operationId:TaskId;cont
 
 /** Exact future port only. Denial/unavailability null; no implemented HTTP
  * endpoint, credential storage, route or connection. No note identifiers. */
+export interface PersonalSessionBinding {issuer:string;presenter:string;audience:string;bindingRef:string;scopes:readonly string[];tokenExpiresAt:string}
 export interface ObsidianPersonalSyncPort {
+  getSession(query:Record<string,never>):Promise<PersonalSessionBinding|null>;
   listProjects(query:PageRequest):Promise<Page<ProjectItem>|null>;
   listTasks(query:PageRequest&{projectId:TaskId}):Promise<Page<TaskListItem>|null>;
   getTask(query:PageRequest&{projectId:TaskId;taskId:TaskId}):Promise<ScopedTaskResult|null>;
@@ -60,6 +67,9 @@ export interface ObsidianPersonalSyncPort {
   readFrameReceipt(request:FrameRequest):Promise<RecordedReceipt|null>;
   selfClaimTask(request:SelfClaimRequest):Promise<SelfClaimOutcome|null>;
   readSelfClaimReceipt(request:SelfClaimRequest):Promise<RecordedReceipt|null>;
+  listAdmittedAgents(query:{projectId:TaskId}):Promise<{items:readonly AdmittedAgent[]}|null>;
+  delegateTask(request:DelegateRequest):Promise<DelegateOutcome|null>;
+  readDelegationReceipt(request:DelegateRequest):Promise<RecordedDelegation|null>;
   getOwnerAction(query:OwnerActionQuery):Promise<OwnerActionContext|null>;
   resolveOwnerDecision(request:ResolveOwnerDecision):Promise<OwnerOutcome|null>;
   verifyOwnerEvidence(request:VerifyOwnerEvidence):Promise<OwnerOutcome|null>;
@@ -70,10 +80,10 @@ export interface ObsidianPersonalSyncPort {
 
 }
 export const disabledPersonalSync:ObsidianPersonalSyncPort=Object.freeze({
-  async listProjects(){return null;},async listTasks(){return null;},async getTask(){return null;},
+  async getSession(){return null;},async listProjects(){return null;},async listTasks(){return null;},async getTask(){return null;},
   async create(){return null;},async readCreateReceipt(){return null;},
   async frame(){return null;},async readFrameReceipt(){return null;},
-  async selfClaimTask(){return null;},async readSelfClaimReceipt(){return null;},async getOwnerAction(){return null;},async resolveOwnerDecision(){return null;},
+  async selfClaimTask(){return null;},async readSelfClaimReceipt(){return null;},async listAdmittedAgents(){return null;},async delegateTask(){return null;},async readDelegationReceipt(){return null;},async getOwnerAction(){return null;},async resolveOwnerDecision(){return null;},
   async verifyOwnerEvidence(){return null;},async closeOwnerTask(){return null;},async readOwnerDecisionReceipt(){return null;},
   async readOwnerEvidenceReceipt(){return null;},async readOwnerCloseReceipt(){return null;}
 });

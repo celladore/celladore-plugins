@@ -410,3 +410,98 @@ Cross-device writer concurrency and real connected durable intent/receipt
 protocol remain blocked rather than inferred. Native fixture script prepares
 only a newly generated synthetic temporary directory; native app launch/test
 still separate, see NATIVE-ACCEPTANCE.md.
+
+### Proposed connected client controller (unmounted)
+
+The separate source candidates now include an injected dedicated session
+controller for exact fixed-scope reads and seven user-confirmed write
+operations (create title, frame, self-claim, delegate to an admitted agent,
+resolve a decision, verify/reject evidence and close). The native owner
+selects a current admission ID, not an agent credential; delegation is
+not agent execution. An unknown result does not cause a second mutation:
+only the exact original operation receipt can be queried again in the same
+uninterrupted session. Conflict is displayed separately, not overwritten.
+Owner decisions and evidence require their own current child revision.
+No request accepts a vault path, raw note body or credential field.
+Returned task/project/operation/entity IDs and result shapes are checked;
+returned text is non-authoritative content, never executed. A separate connected writeback candidate previews and updates only one
+owned status block after fresh remote and exact local checks.
+
+The proposed fixed HTTP envelope is POST on the exact resource URI,
+Bearer only, JSON operation/input; success 200 plus one result key, with
+no-store. The injected transport is required (not renderer global fetch,
+which may send cross-origin Origin headers). Responses capped 512 KiB,
+requests capped 32 KiB; no automatic retry, external redirects, cookie or
+query parameter. No active endpoint is assumed. A native public-client
+S256 preparation helper requires a previously bound loopback port,
+canonical callback, one-use state, matching issuer, exact resource and
+explicit requested scoped profile. The separate native desktop candidate now binds an actual loopback-only
+listener and implements fixed native TLS and conservative code-exchange
+validation. No production browser launch or provider request is wired.
+
+The installed entry exposes an explicit unavailable connected-workflow command;
+its modal receives no session. The same modal is exercised via a separately
+injected synthetic fixture. The native auth and HTTP candidates are separate
+test artifacts only; no live connect toggle is included.
+No token or remote authority persists. Optional encrypted receipt-recovery
+source can retain one explicitly prepared request, without credentials; no
+production store is mounted. Real native
+host acceptance and exact registered token exchange, a real independently authenticated current opaque session bootstrap and
+revocation, independently authenticated
+Identity/Platform current authority, actual server ingress, restart-safe
+receipt reconciliation (without storing bearer or plaintext payload) and
+explicit connected UI/owned-block writeback remain separate release gates.
+An unknown response lost with a session cannot be resolved by silently
+reissuing a mutation. The source acceptance tests are entirely synthetic
+and must not be described as live connected acceptance.
+The coordinated proposed getSession operation takes an empty object and
+returns exact issuer, presenter, audience, opaque namespaced lowercase
+SHA-256 bindingRef, current scopes and token expiry (not raw Account,
+Person, Space or tenant IDs). Client opens only from authenticated
+bootstrap and rechecks the binding before and after every operation.
+Scope, binding or token-expiry change denies the result and invalidates
+the session. This reference is isolation metadata, never entitlement
+or authority. Server revalidates independent authority and each current
+grant and capacity separately. Actual owned-block update with separately
+reviewed receipt and binding still requires dedicated acceptance.
+The connected workflow candidate includes explicit modal project/task
+pagination, current scope redaction on invalidation/expiry, and one-use
+mutation confirmation whose approval deadline is checked after current
+bootstrap and immediately before dispatch. Expired local preview is not
+an unknown remote mutation.
+
+An unmounted desktop candidate binds actual OS-allocated 127.0.0.1 only,
+strict host/path/method/state/issuer and one-use callback, native HTTPS
+with normal trust verification/no redirects or cookies, and conservative
+public-client token response validation (exact requested scope set,
+Bearer, no refresh/ID token, maximum 300-second lifetime). This response
+contract remains unverified against the unregistered Identity profile.
+Fixture test uses real loopback but injected synthetic token and protected
+resource responses, never a live provider request.
+
+The separate selected-note writeback modal only updates a versioned
+status snapshot block for an already linked v2 note and exact current
+session-binding tag. It excludes remote title, question, description,
+raw URI and note content. It compares fresh complete projected first-page
+data, even child changes without task revision change, and exact active
+editor/file/path/mapping before applying. Existing duplicate/edited blocks
+or another link/binding conflict; no note overwrite. Snapshot is visibly
+stale-by-design until rechecked, not independent evidence verification.
+
+Optional distinct recovery archive uses a user-supplied passphrase,
+PBKDF2-SHA256/600000 and AES-256-GCM, saves the exact reviewed request
+and opaque binding before send only after explicit action, and requires an
+exclusive no-clobber host store. On fresh authentication and same binding,
+a bounded 24-hour recovery record is restored as receipt-only inquiry.
+It cannot become a pending mutation, even if no original request was
+ever sent. No actual production archive path, sync, cross-device writer,
+host key custody or automatic retry is implemented. The test writes only
+an encrypted disposable synthetic fixture and restores in a new session.
+A further connected create-note composition requires explicit marked
+selection as a reviewed title (or typed title), a selected current project,
+exact preview/confirmation, and an authoritative create receipt before
+offering a separate local mapping preview. A lost response enters exact
+receipt-only recovery, never duplicate create. Concurrent note edits before
+send block the mutation; edits after confirmed remote commit preserve the
+actual task ID for manual review without overwriting the local note. The
+production command remains unavailable pending verified runtime acceptance.
