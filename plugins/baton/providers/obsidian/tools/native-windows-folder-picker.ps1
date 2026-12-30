@@ -54,6 +54,17 @@ public static class BatonDialogChildren {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
   [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr window);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int count);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, string lParam);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, StringBuilder lParam);
+  [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+  public static void SetText(IntPtr window, string text) { SendMessage(window, 0x000C, IntPtr.Zero, text); }
+  public static string GetText(IntPtr window) {
+    int length = (int)SendMessage(window, 0x000E, IntPtr.Zero, IntPtr.Zero);
+    var b = new StringBuilder(length + 1); SendMessage(window, 0x000D, (IntPtr)b.Capacity, b); return b.ToString();
+  }
+  // WM_COMMAND(IDOK, BN_CLICKED) to the owning dialog: what the OK button itself sends.
+  public static bool Confirm(IntPtr dialog, IntPtr okButton) { return PostMessage(dialog, 0x0111, (IntPtr)1, okButton); }
   public static string ClassOf(IntPtr window) { var b = new StringBuilder(256); GetClassName(window, b, b.Capacity); return b.ToString(); }
   public static List<IntPtr> All(IntPtr parent) {
     var found = new List<IntPtr>();
@@ -73,11 +84,8 @@ function Read-Win32DialogControls {
        @(1148,1152) -contains [BatonDialogChildren]::GetDlgCtrlID([BatonDialogChildren]::GetParent($_)))
   })
   $okHandles=@($children | Where-Object { [BatonDialogChildren]::ClassOf($_) -eq 'Button' -and [BatonDialogChildren]::GetDlgCtrlID($_) -eq 1 })
-  return [PSCustomObject]@{
-    Children=$children
-    Edits=@($editHandles | ForEach-Object { [Windows.Automation.AutomationElement]::FromHandle($_) })
-    Buttons=@($okHandles | ForEach-Object { [Windows.Automation.AutomationElement]::FromHandle($_) } | Where-Object { @('Select Folder','Open') -contains (& $normalizedName $_) })
-  }
+  $okHandles=@($okHandles | Where-Object { @('Select Folder','Open') -contains (& $normalizedName ([Windows.Automation.AutomationElement]::FromHandle($_))) })
+  return [PSCustomObject]@{ Children=$children; EditHandles=$editHandles; ButtonHandles=$okHandles }
 }
 # The standard hosted viewport can initially show only the top of a large
 # dialog. Give native layout time and use ordinary window movement/resize only
@@ -108,14 +116,14 @@ do {
   if($buttons.Count -eq 0){$buttons=@($controls | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and (& $normalizedName $_) -eq 'Open' })}
   if($edits.Count -eq 1 -and $buttons.Count -eq 1){break}
   $win32=Read-Win32DialogControls
-  if($win32.Edits.Count -eq 1 -and $win32.Buttons.Count -eq 1){
-    $edits=$win32.Edits; $buttons=$win32.Buttons
+  if($win32.EditHandles.Count -eq 1 -and $win32.ButtonHandles.Count -eq 1){
     Write-Host 'Owned dialog name box and OK button found by standard control IDs'
     break
   }
   Start-Sleep -Milliseconds 300
 } while((Get-Date) -lt $deadline)
-if($edits.Count -ne 1 -or $buttons.Count -ne 1){
+$byControlId=$win32 -and $win32.EditHandles.Count -eq 1 -and $win32.ButtonHandles.Count -eq 1 -and ($edits.Count -ne 1 -or $buttons.Count -ne 1)
+if(-not $byControlId -and ($edits.Count -ne 1 -or $buttons.Count -ne 1)){
   if($win32){
     $win32.Children | Select-Object -First 60 @{n='Class';e={[BatonDialogChildren]::ClassOf($_)}}, @{n='CtrlId';e={[BatonDialogChildren]::GetDlgCtrlID($_)}}, @{n='ParentId';e={[BatonDialogChildren]::GetDlgCtrlID([BatonDialogChildren]::GetParent($_))}} | Format-Table -AutoSize | Out-String -Width 180 | Write-Host
   }
@@ -123,11 +131,21 @@ if($edits.Count -ne 1 -or $buttons.Count -ne 1){
   throw 'Expected unique visible Folder/File-name and Select Folder/Open controls'
 }
 
-$value=$edits[0].GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
-$value.SetValue($fixture)
-if(-not $value.Current.Value.Equals($fixture,[StringComparison]::OrdinalIgnoreCase)){throw 'Exact synthetic directory not entered'}
-if((Get-OwnedDialog) -ne $window){throw 'Owned native folder dialog changed'}
-$buttons[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+if($byControlId){
+  # Classic Win32 controls found by ID take standard edit/button messages;
+  # their handle elements expose no Value/Invoke pattern on this runner.
+  $editHandle=$win32.EditHandles[0]
+  [BatonDialogChildren]::SetText($editHandle,$fixture)
+  if(-not ([BatonDialogChildren]::GetText($editHandle)).Equals($fixture,[StringComparison]::OrdinalIgnoreCase)){throw 'Exact synthetic directory not entered'}
+  if((Get-OwnedDialog) -ne $window){throw 'Owned native folder dialog changed'}
+  if(-not [BatonDialogChildren]::Confirm($window,$win32.ButtonHandles[0])){throw 'Owned folder dialog OK button could not be pressed'}
+} else {
+  $value=$edits[0].GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+  $value.SetValue($fixture)
+  if(-not $value.Current.Value.Equals($fixture,[StringComparison]::OrdinalIgnoreCase)){throw 'Exact synthetic directory not entered'}
+  if((Get-OwnedDialog) -ne $window){throw 'Owned native folder dialog changed'}
+  $buttons[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
 $deadline=(Get-Date).AddSeconds(8)
 while((Get-OwnedDialog) -eq $window -and (Get-Date) -lt $deadline){Start-Sleep -Milliseconds 200}
 if((Get-OwnedDialog) -eq $window){throw 'Owned folder dialog did not close after confirming exact synthetic path'}
