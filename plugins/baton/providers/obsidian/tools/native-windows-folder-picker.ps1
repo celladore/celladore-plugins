@@ -65,6 +65,8 @@ public static class BatonDialogChildren {
   }
   // WM_COMMAND(IDOK, BN_CLICKED) to the owning dialog: what the OK button itself sends.
   public static bool Confirm(IntPtr dialog, IntPtr okButton) { return PostMessage(dialog, 0x0111, (IntPtr)1, okButton); }
+  // BM_CLICK: the button presses itself, as a real click would.
+  public static bool Press(IntPtr button) { return PostMessage(button, 0x00F5, IntPtr.Zero, IntPtr.Zero); }
   public static string ClassOf(IntPtr window) { var b = new StringBuilder(256); GetClassName(window, b, b.Capacity); return b.ToString(); }
   public static List<IntPtr> All(IntPtr parent) {
     var found = new List<IntPtr>();
@@ -138,7 +140,18 @@ if($byControlId){
   [BatonDialogChildren]::SetText($editHandle,$fixture)
   if(-not ([BatonDialogChildren]::GetText($editHandle)).Equals($fixture,[StringComparison]::OrdinalIgnoreCase)){throw 'Exact synthetic directory not entered'}
   if((Get-OwnedDialog) -ne $window){throw 'Owned native folder dialog changed'}
-  if(-not [BatonDialogChildren]::Confirm($window,$win32.ButtonHandles[0])){throw 'Owned folder dialog OK button could not be pressed'}
+  # Confirming a typed folder path can first navigate the dialog into that
+  # folder and clear the name box; a second confirm then selects the folder
+  # now shown, which is the fixture. Never confirm any other typed text.
+  for($attempt=1; $attempt -le 3 -and (Get-OwnedDialog) -eq $window; $attempt++){
+    $typed=[BatonDialogChildren]::GetText($editHandle)
+    if($typed -and -not $typed.Equals($fixture,[StringComparison]::OrdinalIgnoreCase)){throw 'Owned folder dialog name box changed to another path'}
+    $sent=if($attempt -lt 3){[BatonDialogChildren]::Confirm($window,$win32.ButtonHandles[0])}else{[BatonDialogChildren]::Press($win32.ButtonHandles[0])}
+    if(-not $sent){throw 'Owned folder dialog OK button could not be pressed'}
+    $deadline=(Get-Date).AddSeconds(4)
+    while((Get-OwnedDialog) -eq $window -and (Get-Date) -lt $deadline){Start-Sleep -Milliseconds 200}
+    if((Get-OwnedDialog) -eq $window){Write-Host "Owned folder dialog still open after confirm $attempt; name box now '$([BatonDialogChildren]::GetText($editHandle))'"}
+  }
 } else {
   $value=$edits[0].GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
   $value.SetValue($fixture)
