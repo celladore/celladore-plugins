@@ -88,8 +88,10 @@ class Session {
     await this.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
   }
   async key(key,code,modifiers=0){
-    await this.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers});
-    await this.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers});
+    const windowsVirtualKeyCode={KeyA:65,KeyP:80,Escape:27}[code];
+    assert.ok(windowsVirtualKeyCode,'Unsupported native keyboard shortcut');
+    await this.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers,windowsVirtualKeyCode});
+    await this.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers,windowsVirtualKeyCode});
   }
   async type(value){await this.send('Input.insertText',{text:value});}
   async field(selector,value,scope='.modal'){

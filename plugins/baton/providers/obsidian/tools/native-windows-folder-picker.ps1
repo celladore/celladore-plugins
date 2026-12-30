@@ -28,16 +28,49 @@ function Get-OwnedDialog {
 $deadline=(Get-Date).AddSeconds(15)
 do { $window=Get-OwnedDialog; if($window -ne [IntPtr]::Zero){break}; Start-Sleep -Milliseconds 200 } while((Get-Date) -lt $deadline)
 if ($window -eq [IntPtr]::Zero) { throw 'Expected owned native folder dialog is not foreground' }
+Add-Type -AssemblyName System.Windows.Forms
+$normalizedName={param($e) ($e.Current.Name -replace '&','').Trim()}
+function Read-DialogControls {
+  if((Get-OwnedDialog) -ne $window){throw 'Owned native folder dialog changed'}
+  $current=[Windows.Automation.AutomationElement]::FromHandle($window)
+  return @($current.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition) |
+    Where-Object { $_.Current.IsEnabled -and $_.Current.ControlType -in @([Windows.Automation.ControlType]::Edit,[Windows.Automation.ControlType]::Button) })
+}
+# The standard hosted viewport can initially show only the top of a large
+# dialog. Give native layout time and use ordinary window movement/resize only
+# on the exact owned dialog, never change desktop resolution or OS settings.
+$area=[Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $root=[Windows.Automation.AutomationElement]::FromHandle($window)
-$nodes=@($root.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition))
-$controls=@($nodes | Where-Object { $_.Current.IsEnabled -and -not $_.Current.IsOffscreen -and $_.Current.ControlType -in @([Windows.Automation.ControlType]::Edit,[Windows.Automation.ControlType]::Button) })
-$edits=@($controls | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Edit -and ($_.Current.Name -match '^(Folder|File name):?$' -or $_.Current.AutomationId -eq '1148') })
-$buttons=@($controls | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $_.Current.Name -eq 'Select Folder' })
-if($buttons.Count -eq 0){$buttons=@($controls | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $_.Current.Name -eq 'Open' })}
+$bounds=$root.Current.BoundingRectangle
+Write-Host "Owned dialog bounds=$bounds; desktop working area=$area"
+if($bounds.Left -lt $area.Left -or $bounds.Top -lt $area.Top -or $bounds.Right -gt $area.Right -or $bounds.Bottom -gt $area.Bottom){
+  $transform=$null
+  if($root.TryGetCurrentPattern([Windows.Automation.TransformPattern]::Pattern,[ref]$transform)){
+    if($transform.Current.CanMove){$transform.Move($area.Left+5,$area.Top+5)}
+    if($transform.Current.CanResize -and ($bounds.Width -gt ($area.Width-10) -or $bounds.Height -gt ($area.Height-10))){
+      $transform.Resize([Math]::Min($bounds.Width,$area.Width-10),[Math]::Min($bounds.Height,$area.Height-10))
+    }
+  }
+}
+$deadline=(Get-Date).AddSeconds(10)
+do {
+  $all=Read-DialogControls
+  $controls=@($all | Where-Object { -not $_.Current.IsOffscreen })
+  $edits=@($controls | Where-Object {
+    $_.Current.ControlType -eq [Windows.Automation.ControlType]::Edit -and
+      ((& $normalizedName $_) -match '^(Folder|File name):?$' -or $_.Current.AutomationId -in @('1148','1001','FileNameControlHost')) -and
+      (& $normalizedName $_) -ne 'Search Box'
+  })
+  $buttons=@($controls | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and (& $normalizedName $_) -eq 'Select Folder' })
+  if($buttons.Count -eq 0){$buttons=@($controls | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and (& $normalizedName $_) -eq 'Open' })}
+  if($edits.Count -eq 1 -and $buttons.Count -eq 1){break}
+  Start-Sleep -Milliseconds 300
+} while((Get-Date) -lt $deadline)
 if($edits.Count -ne 1 -or $buttons.Count -ne 1){
-  $controls | Select-Object -First 30 @{n='Type';e={$_.Current.ControlType.ProgrammaticName}}, @{n='Name';e={$_.Current.Name}}, @{n='Id';e={$_.Current.AutomationId}} | Out-String | Write-Host
+  $all | Select-Object -First 45 @{n='Type';e={$_.Current.ControlType.ProgrammaticName}}, @{n='Name';e={$_.Current.Name}}, @{n='Id';e={$_.Current.AutomationId}}, @{n='Offscreen';e={$_.Current.IsOffscreen}}, @{n='Bounds';e={$_.Current.BoundingRectangle}} | Out-String -Width 180 | Write-Host
   throw 'Expected unique visible Folder/File-name and Select Folder/Open controls'
 }
+
 $value=$edits[0].GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
 $value.SetValue($fixture)
 if(-not $value.Current.Value.Equals($fixture,[StringComparison]::OrdinalIgnoreCase)){throw 'Exact synthetic directory not entered'}

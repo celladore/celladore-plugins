@@ -87,8 +87,10 @@ class Session {
     await this.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point},timeout);
   }
   async key(key,code,modifiers=0){
-    await this.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers});
-    await this.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers});
+    const windowsVirtualKeyCode={KeyA:65,KeyP:80,Escape:27}[code];
+    assert.ok(windowsVirtualKeyCode,'Unsupported native keyboard shortcut');
+    await this.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers,windowsVirtualKeyCode});
+    await this.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers,windowsVirtualKeyCode});
   }
   async type(value){await this.send('Input.insertText',{text:value});}
   async field(selector,value,scope='.modal'){
@@ -146,9 +148,9 @@ async function main(){
   passed('official Obsidian desktop GUI launched in fresh isolated profile');
   // Opening the native OS picker can block the CDP mouse-event response until
   // the modal returns. Handle the owned foreground dialog concurrently.
-  const open=cdp.click('button','Open','body',30000);
+  const open=cdp.click('button','Open','body',45000);
   const picker=new Promise((resolve,reject)=>{
-    execFile('powershell.exe',['-NoLogo','-NoProfile','-NonInteractive','-File',path.join(__dirname,'native-windows-folder-picker.ps1'),'-Vault',vault,'-ExpectedBrowserPid',String(child.pid)],{timeout:25000},(error,stdout,stderr)=>{
+    execFile('powershell.exe',['-NoLogo','-NoProfile','-NonInteractive','-File',path.join(__dirname,'native-windows-folder-picker.ps1'),'-Vault',vault,'-ExpectedBrowserPid',String(child.pid)],{timeout:45000},(error,stdout,stderr)=>{
       if(stdout)console.log(stdout.trim());
       if(error)reject(Error('Owned desktop folder picker failed: '+(stderr||error.message)));
       else resolve();
