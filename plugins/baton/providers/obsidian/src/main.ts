@@ -10,12 +10,14 @@ import {LocalArchive} from './vault-archive';
 
 class LinkModal extends Modal {
   private planned:MappingPlan|null = null;
-  constructor(app:App, private readonly selection:Selection,private readonly state:WorkbenchState) {super(app);}
+  // Not `selection`: Obsidian 1.16 Modal.open() sets this.selection to the
+  // document text selection, which would replace the note captured here.
+  constructor(app:App, private readonly note:Selection,private readonly state:WorkbenchState) {super(app);}
   onOpen() {
     this.contentEl.empty();
     this.titleEl.setText('Link note to Baton task');
-    this.contentEl.createEl('p',{text:'Selected note: '+this.selection.path});
-    if(!this.state.observe(this.selection)){this.contentEl.createEl('p',{text:'Conflicting or copied observed note identity. No changes made.'});return;}
+    this.contentEl.createEl('p',{text:'Selected note: '+this.note.path});
+    if(!this.state.observe(this.note)){this.contentEl.createEl('p',{text:'Conflicting or copied observed note identity. No changes made.'});return;}
     this.contentEl.createEl('p',{text:'Local only. No note contents, title, path, task identifier or other data will be sent by this plugin. Clicking a saved link later opens Baton in your browser.'});
     const label=this.contentEl.createEl('label',{text:'Full task UUID or exact Baton task URL'});
     const input=label.createEl('input',{type:'text',attr:{placeholder:'https://app.baton.celladoresystems.com/tasks/...'}});
@@ -31,10 +33,10 @@ class LinkModal extends Modal {
       reset();
       const id=parseTaskId(input.value);
       if(!id){message.setText('Use a full canonical Baton task UUID or exact task link.'); return;}
-      const plan=planMapping(this.selection.original,'add',id,randomId);
+      const plan=planMapping(this.note.original,'add',id,randomId);
       if(plan.kind==='conflict'){message.setText('A different or edited Baton metadata block exists. No changes made. Review the note manually.');return;}
       if(plan.kind==='unchanged'){message.setText('This exact local task is already linked. No changes needed.');return;}
-      if(plan.value&&!this.state.index.owns(plan.value.noteId,this.selection.file)){message.setText('Conflicting local note identity. No changes made.');return;}
+      if(plan.value&&!this.state.index.owns(plan.value.noteId,this.note.file)){message.setText('Conflicting local note identity. No changes made.');return;}
       this.planned=plan;
       preview.setText(plan.text);
       message.setText('Only this managed block will be appended or updated. Task is not verified.');
@@ -47,13 +49,13 @@ class LinkModal extends Modal {
       if(!plan||plan.kind!=='change')return;
       const view=this.app.workspace.getActiveViewOfType(MarkdownView);
       // Never modify an inactive note or overwrite an editor change since preview.
-      if(view!==this.selection.view || view.file!==this.selection.file || view.file.path!==this.selection.path
-          || view.editor!==this.selection.editor || view.editor.getValue()!==this.selection.original
-          || plan.value&&!this.state.index.owns(plan.value.noteId,this.selection.file)){
+      if(view!==this.note.view || view.file!==this.note.file || view.file.path!==this.note.path
+          || view.editor!==this.note.editor || view.editor.getValue()!==this.note.original
+          || plan.value&&!this.state.index.owns(plan.value.noteId,this.note.file)){
         message.setText('The selected note or content changed. Nothing written. Close and preview again.');return;
       }
       view.editor.replaceRange(plan.text,view.editor.offsetToPos(plan.from),view.editor.offsetToPos(plan.to),'baton-local-link');
-      if(plan.value)this.state.index.observe(plan.value,this.selection.file,this.selection.path);
+      if(plan.value)this.state.index.observe(plan.value,this.note.file,this.note.path);
       this.state.changed();
       new Notice('Baton local link saved. No task or remote record was changed.');
       this.close();
