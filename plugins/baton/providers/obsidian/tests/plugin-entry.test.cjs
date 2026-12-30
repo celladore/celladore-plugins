@@ -192,3 +192,13 @@ test('compiled archive modal encrypts explicit local draft and restores without 
  restore.contentEl.find('input').value=pass;restore.contentEl.find('button','Restore local drafts').fire('click');await waitFor(()=>restore.contentEl.find('p','Restored as review-only local drafts; no automatic send.'));
  assert.equal(h.view.editor.writes,0);assert.ok(h.app.fixturePluginData);await view.onClose();
 });
+
+test('compiled archive removal requires explicit checkbox even for damaged plugin data',async()=>{
+ const h=host();h.app.fixturePluginData={format:'damaged synthetic envelope'};
+ const view=h.plugin.views['celladore-baton-workbench']({app:h.app});await view.onOpen();
+ view.contentEl.find('button','Encrypted local draft archive').fire('click');const dialog=modal;
+ const remove=dialog.contentEl.find('button','Remove encrypted archive');remove.fire('click');assert.deepEqual(h.app.fixturePluginData,{format:'damaged synthetic envelope'});
+ const acknowledge=dialog.contentEl.children.filter(el=>el.tag==='label').at(-1).find('input');acknowledge.checked=true;remove.fire('click');
+ await waitFor(()=>dialog.contentEl.find('p','Encrypted archive removed from plugin storage. Backups/synced copies may remain.'));
+ assert.equal(h.app.fixturePluginData,null);assert.equal(h.view.editor.writes,0);await view.onClose();
+});

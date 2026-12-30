@@ -31,3 +31,15 @@ test('restoration or saving is fenced during clear, concurrent actions, and stor
  const clean=new SessionOutbox('local'),b=new LocalArchive(disk,clean),restoring=b.restore(pass);clean.clear();assert.equal(await restoring,false);assert.deepEqual(clean.list(),[]);
  const failed=new LocalArchive({load:async()=>null,save:async()=>{throw Error('synthetic failure');}},q);assert.equal(await failed.save(pass),false);
 });
+
+test('explicit removal clears malformed archive and unlocks future save without weakening restore validation',async()=>{
+ const q=await draft(),disk=store(),a=new LocalArchive(disk,q);
+ const valid=await sealDrafts(q.list(),pass),damaged={...valid,ciphertext:valid.ciphertext.slice(0,-1)};
+ await disk.save(damaged);assert.equal(await a.restore(pass),false);assert.equal(await a.save(pass),false);assert.deepEqual(await disk.load(),damaged);
+ assert.equal(await a.erase(),true);assert.equal(await disk.load(),null);assert.equal(await a.save(pass),true);
+ let unreadable=true,value=null;
+ const brokenStore={load:async()=>{if(unreadable)throw SyntaxError('Synthetic damaged JSON');return value;},save:async(next)=>{unreadable=false;value=next;}};
+ const broken=new LocalArchive(brokenStore,q);assert.equal(await broken.restore(pass),false);assert.equal(await broken.save(pass),false);assert.equal(unreadable,true);
+ assert.equal(await broken.erase(),true);assert.equal(await brokenStore.load(),null);assert.equal(await broken.save(pass),true);
+ const unwritable=new LocalArchive({load:async()=>damaged,save:async()=>{throw Error('Synthetic denied storage');}},q);assert.equal(await unwritable.erase(),false);
+});

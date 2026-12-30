@@ -47,7 +47,9 @@ fixtures contain no user note context. Future real writeback is not enabled.
 Archive uses AES-256-GCM with random salt/nonce and PBKDF2-SHA256 600,000
 iterations. Strong unique passphrase required; only authenticated local drafts
 are restored. No remembered passphrase, remote scope or synthetic receipts;
-existing archive never overwritten. Vault sync/backups may retain ciphertext;
+existing archive never overwritten. If stored data is damaged or unsupported,
+explicitly confirm archive removal before saving a new archive; restore still
+requires valid authenticated data. Vault sync/backups may retain ciphertext;
 delete is not guaranteed secure erasure. Do not use real private data for testing.
 No account/payment required for local preview; no payment or upgrade action.
 The unchanged Baton proprietary LICENSE applies; no new license or approval
