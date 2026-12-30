@@ -127,7 +127,9 @@ explicitly enrolled note, use reviewed atomic Vault.process API and compare
 owned-block version/digest and file identity inside the callback. Never
 silently repair, delete or overwrite note text, frontmatter or other
 plugin data. If a note changes between preview and local apply, show conflict
-and require new preview. Reject malformed/duplicate blocks and copy collisions.
+and require new preview. Reject malformed/duplicate blocks and copy collisions
+among files explicitly observed in the current session; no whole-vault or
+restart-spanning duplicate guarantee is available.
 
 ## 5. Existing contracts and gaps
 
@@ -299,7 +301,7 @@ mechanism protects against a fully compromised host; document limitations.
 
 | Surface | Required test and acceptance |
 |---|---|
-| Local link | Current 8 focused tests plus actual dedicated test vault desktop: correct link, preview required, exact write, duplicate/no-op, malformed block, huge note, note rename/switch/change, close cancel, other vault no access |
+| Local link | Current local focused and compiled-entrypoint tests plus still-required dedicated test vault desktop: correct link, preview required, exact write, duplicate/no-op, malformed block, huge note, note rename/switch/change, close cancel, other vault no access |
 | Native authentication | Actual isolated personal account authorized through exact deployed Identity issuer/presenter/resource/callback PKCE, denial wrong callback/issuer/audience, stale/replayed code, revoked consent/grant, wrong realm/Space/account; no secret leakage or legacy fallback. Refresh/expiry and native sign-out/revoke verified |
 | Read roundtrip | Authorized selected task/status and safe evidence reference, bounded timeout/response, no crossproject existence leakage, stale/no-auth/404/denied, malformed URI, malicious content ignored; preview and manual local owned-block update only |
 | Controlled writes | Actual protected create with stable idempotency and returned task ID, note edited after remote receipt, conditional update/409, replay, same-key changed payload, network loss, duplicate concurrent vault/device create, revoked grant, expired approval, wrong resource, closed/archived task |
@@ -398,6 +400,8 @@ content or be taken as remote readback.
 Optional manual local archive of confirmed disconnected drafts now implements
 AES-256-GCM, random salt/nonce and fixed PBKDF2-SHA256 600,000 iterations,
 strict bounded authenticated schema and 24-hour original draft lifetime.
+Expired session drafts are visibly marked and excluded from new archive saves;
+retained expired entries can be discarded manually.
 No stored passphrase, live authority, receipt, fixture or automatic replay.
 Restore only into empty local session, as unverified draft; no silent overwrite
 of existing archive. Archive uses plugin-owned vault data, which may sync or

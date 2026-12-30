@@ -45,6 +45,7 @@ export class WorkbenchState {
     if(current.kind==='mapped'){
       const ok=this.index.observe(current.value,s.file,s.path);this.changed();return ok;
     }
+    this.index.remove(s.file);this.changed();
     return current.kind!=='conflict';
   }
   startDemo(){this.demo=true;this.fixture=new FixtureBaton();this.fixtureNote=new FixtureNote();this.fixtureQueue=new SessionOutbox('fixture');this.fixtureQueue.setEnabled(true);this.changed();}
@@ -233,7 +234,7 @@ export class ArchiveModal extends Modal {
   constructor(app:App,private state:WorkbenchState){super(app);}
   onOpen(){
     this.titleEl.setText('Encrypted local draft archive');
-    this.contentEl.createEl('p',{text:'Optional local vault plugin data only. Use a strong unique passphrase (at least 16 characters). The archive may sync with your vault; never include secrets. No account keys, note paths, fixture data or remote receipts are stored. Drafts expire after 24 hours. No automatic save, restore or send.'});
+    this.contentEl.createEl('p',{text:'Optional local vault plugin data only. Use a strong unique passphrase (at least 16 characters). The archive may sync with your vault; never include secrets. No account keys, note paths, fixture data or remote receipts are stored. Drafts expire after 24 hours. Only current drafts are saved; expired drafts are excluded and can be discarded. No automatic save, restore or send.'});
     const label=this.contentEl.createEl('label',{text:'Archive passphrase'}),secret=label.createEl('input',{type:'password',attr:{autocomplete:'new-password'}});
     const status=message(this.contentEl,'An existing archive is never overwritten. Restore only into an empty local session.');
     const run=async(action:'save'|'restore'|'erase')=>{
@@ -287,6 +288,7 @@ export class WorkbenchView extends ItemView {
     if(this.state.archive)button(root,'Encrypted local draft archive',()=>new ArchiveModal(this.app,this.state).open());
     const local=this.state.local.list();
     if(!local.length)root.createEl('p',{text:'No saved drafts. Queue is memory-only, opt-in, never sends.'});
+    if(local.some(e=>e.state==='expired'))root.createEl('p',{text:'Expired drafts cannot be archived or sent. Discard them to free queue space; only current drafts are archived.'});
     for(const e of local)this.entryCard(root,e,false);
     this.auditTrail(root,this.state.local);
     root.createEl('h3',{text:'Synthetic demonstration'});
@@ -346,6 +348,7 @@ export class WorkbenchView extends ItemView {
     card.createEl('strong',{text:e.intent.operation.kind+' · '+e.state+(fixture?' · SYNTHETIC':' · not sent')});
     card.createEl('pre',{text:JSON.stringify(e.intent.operation,null,2),cls:'baton-preview'});
     card.createEl('p',{text:'Operation '+e.intent.operationId+' · attempts '+e.attempts});
+    if(!fixture)card.createEl('p',{text:'Created '+new Date(e.intent.createdAt).toISOString()+' | expires '+new Date(e.intent.createdAt+24*60*60*1000).toISOString()});
     if(e.result)card.createEl('p',{text:e.result.kind==='accepted'?e.result.receipt:e.result.reason});
     if(!['accepted','uncertain','discarded'].includes(e.state))button(card,'Discard local entry',()=>{
       (fixture?this.state.fixtureQueue:this.state.local).discard(e.intent.operationId);this.state.changed();

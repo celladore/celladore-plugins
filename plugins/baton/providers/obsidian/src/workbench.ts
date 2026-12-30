@@ -105,13 +105,19 @@ export class SessionOutbox {
   confirm(preview:Intent):Entry|null {
     const intended=this.previews.get(preview.operationId);
     if(!this.enabled||!intended||canonical(intended)!==canonical(preview)||this.now()-intended.createdAt>=TTL)return null;
-    if(this.entries.size>=MAX||new TextEncoder().encode(canonical([...this.entries.values(),intended])).length>MAX_BYTES)return null;
-    this.previews.delete(preview.operationId);
     const entry:Entry={intent:clone(intended),state:this.mode==='fixture'?'pending':'local-draft',attempts:0,nextAttemptAt:0};
+    if(this.entries.size>=MAX||new TextEncoder().encode(canonical([...this.entries.values(),entry])).length>MAX_BYTES)return null;
+    this.previews.delete(preview.operationId);
     this.entries.set(preview.operationId,entry);this.record(entry);
     return clone(entry);
   }
-  list(){return [...this.entries.values()].map(clone);}
+  list(){
+    if(this.mode==='local'){const now=this.now();for(const e of this.entries.values()){
+      if(e.state==='local-draft'&&(e.intent.createdAt>now||now-e.intent.createdAt>=TTL)){e.state='expired';this.record(e);}
+    }}
+    return [...this.entries.values()].map(clone);
+  }
+  currentLocalDrafts(){return this.mode==='local'?this.list().filter(e=>e.state==='local-draft'):[];}
   // Import only reviewed, disconnected drafts. Never restore a real/synthetic
   // pending or accepted operation; no authority is recovered by decryption.
   async restoreLocalDrafts(values:unknown):Promise<boolean>{

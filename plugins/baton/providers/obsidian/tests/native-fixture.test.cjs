@@ -8,3 +8,8 @@ test('native fixture creates unique disposable synthetic vault with exact built 
   assert.match(fs.readFileSync(path.join(root,'Synthetic-note.md'),'utf8'),/Synthetic context only/);
  }}finally{for(const root of [first,second]){if(path.dirname(fs.realpathSync(root))===fs.realpathSync(os.tmpdir())&&path.basename(root).startsWith('baton-obsidian-disposable-'))fs.rmSync(root,{recursive:true});}}
 });
+
+test('packaged README relative links resolve to bundled scope and native acceptance documentation',()=>{
+ const release=path.resolve(__dirname,'../dist/package');const docs=['NATIVE-ACCEPTANCE.md','SCOPE.md'];const readme=fs.readFileSync(path.join(release,'README.md'),'utf8');
+ for(const name of docs){assert.ok(readme.includes(']('+name+')'));assert.deepEqual(fs.readFileSync(path.join(release,name)),fs.readFileSync(path.join(__dirname,'..',name)));}
+});

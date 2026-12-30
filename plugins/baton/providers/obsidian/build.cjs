@@ -11,6 +11,6 @@ buildSync({...config,entryPoints:[join(root,'src/main.ts')],outfile:join(release
 // Test-only pure logic artifact. Not part of the installable release files.
 buildSync({...config,entryPoints:[join(root,'src/link.ts'),join(root,'src/reader.ts'),join(root,'src/mappings.ts'),join(root,'src/workbench.ts'),join(root,'src/contract.ts'),join(root,'src/vault-archive.ts')],
   outdir:join(out,'test'),outExtension:{'.js':'.cjs'}});
-for (const file of ['manifest.json','LICENSE','README.md','styles.css']) copyFileSync(join(root,file),join(release,file));
-const expected=['LICENSE','README.md','main.js','manifest.json','styles.css'];
+for (const file of ['manifest.json','LICENSE','README.md','styles.css','NATIVE-ACCEPTANCE.md','SCOPE.md']) copyFileSync(join(root,file),join(release,file));
+const expected=['LICENSE','NATIVE-ACCEPTANCE.md','README.md','SCOPE.md','main.js','manifest.json','styles.css'];
 if(JSON.stringify(readdirSync(release).sort())!==JSON.stringify(expected))throw new Error('Unexpected release artifact inventory');

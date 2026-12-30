@@ -1,4 +1,4 @@
-import {inspect,parseTaskId,taskUrl,planLink,START as V1_START,END as V1_END,type TaskId} from './link';
+import {inspect,parseTaskId,taskUrl,unfinishedFence,MAX_NOTE_LENGTH,START as V1_START,END as V1_END,type TaskId} from './link';
 const START='<!-- baton-link:v2:start -->',END='<!-- baton-link:v2:end -->';
 const MAX=24;
 export interface NoteMapping {readonly noteId:string;readonly taskIds:readonly TaskId[]}
@@ -17,8 +17,9 @@ export function inspectMappings(note:string):MappingState{
     const state=inspect(note);
     return state.kind==='linked'?{kind:'legacy',taskId:state.taskId}:state;
   }
-  if(note.length>1_000_000 || from<0||end<from||note.indexOf(START,from+START.length)>=0||
+  if(note.length>MAX_NOTE_LENGTH || from<0||end<from||note.indexOf(START,from+START.length)>=0||
      note.indexOf(END,end+END.length)>=0||(from>0&&note[from-1]!=='\n'))return {kind:'conflict'};
+  if(unfinishedFence(note.slice(0,from)))return {kind:'conflict'};
   const to=end+END.length;
   if(to<note.length&&!note.startsWith('\n',to)&&!note.startsWith('\r\n',to))return {kind:'conflict'};
   if((note.slice(0,from)+note.slice(to)).includes('<!-- baton-link:'))return {kind:'conflict'};
@@ -40,44 +41,47 @@ export function inspectMappings(note:string):MappingState{
 }
 export type MappingPlan={kind:'change';from:number;to:number;text:string;value:NoteMapping|null}
  |{kind:'unchanged'}|{kind:'conflict'};
+function boundedPatch(note:string,from:number,to:number,text:string,value:NoteMapping|null):MappingPlan{
+  return note.length-(to-from)+text.length>MAX_NOTE_LENGTH?{kind:'conflict'}:{kind:'change',from,to,text,value};
+}
 export function planMapping(note:string,action:'add'|'unlink',taskId:TaskId,newId:()=>string):MappingPlan{
   if(parseTaskId(taskId)!==taskId)return {kind:'conflict'};
   const state=inspectMappings(note),nl=note.includes('\r\n')?'\r\n':'\n';
   if(state.kind==='conflict')return state;
   if(state.kind==='unlinked'){
     if(action==='unlink')return {kind:'unchanged'};
-    const safe=planLink(note,taskId);
-    if(safe.kind!=='append')return {kind:'conflict'};
+    if(unfinishedFence(note))return {kind:'conflict'};
     const noteId=parseTaskId(newId());
     if(!noteId)return {kind:'conflict'};
     const value={noteId,taskIds:[taskId]};
-    const separation=safe.append.slice(0,safe.append.indexOf(V1_START));
-    return {kind:'change',from:note.length,to:note.length,text:separation+render(value,nl)+nl,value};
+    const separation=note.length===0||note.endsWith(nl+nl)?'':note.endsWith(nl)?nl:nl+nl;
+    return boundedPatch(note,note.length,note.length,separation+render(value,nl)+nl,value);
   }
   if(state.kind==='legacy'){
     if(action==='add'&&state.taskId===taskId)return {kind:'unchanged'};
     const from=note.indexOf(V1_START),to=note.indexOf(V1_END)+V1_END.length;
     if(action==='unlink')return state.taskId===taskId?
-       {kind:'change',from,to,text:'',value:null}:{kind:'unchanged'};
+       boundedPatch(note,from,to,'',null):{kind:'unchanged'};
     const noteId=parseTaskId(newId());
     if(!noteId)return {kind:'conflict'};
     const value={noteId,taskIds:[state.taskId,taskId]};
-    return {kind:'change',from,to,text:render(value,nl),value};
+    return boundedPatch(note,from,to,render(value,nl),value);
   }
   const ids=state.value.taskIds;
   if(action==='add'&&ids.includes(taskId)||action==='unlink'&&!ids.includes(taskId))return {kind:'unchanged'};
   const next=action==='add'?[...ids,taskId]:ids.filter(id=>id!==taskId);
   if(next.length>MAX)return {kind:'conflict'};
   const value=next.length?{noteId:state.value.noteId,taskIds:next}:null;
-  return {kind:'change',from:state.from,to:state.to,text:value?render(value,nl):'',value};
+  return boundedPatch(note,state.from,state.to,value?render(value,nl):'',value);
 }
 // This session index only receives explicitly selected editor snapshots; calling
-// code never enumerates the vault. A copied note's duplicate ID is a conflict.
+// code never enumerates the vault. Duplicate IDs conflict only across observed files.
 export class MappingIndex {
   private rows=new Map<string,{file:object;path:string;ids:readonly TaskId[]}>();
   observe(value:NoteMapping,file:object,path:string):boolean {
     const prior=this.rows.get(value.noteId);
-    if(prior&&prior.file!==file)return false;
+    if(prior&&prior.file!==file){this.remove(file);return false;}
+    this.remove(file);
     this.rows.set(value.noteId,{file,path,ids:[...value.taskIds]});
     return true;
   }

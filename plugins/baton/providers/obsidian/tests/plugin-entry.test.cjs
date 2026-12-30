@@ -202,3 +202,21 @@ test('compiled archive removal requires explicit checkbox even for damaged plugi
  await waitFor(()=>dialog.contentEl.find('p','Encrypted archive removed from plugin storage. Backups/synced copies may remain.'));
  assert.equal(h.app.fixturePluginData,null);assert.equal(h.view.editor.writes,0);await view.onClose();
 });
+
+test('compiled undo and explicit indexing/management reconcile stale rows before re-enrollment',async()=>{
+ const h=host();const original=h.view.editor.value;const view=h.plugin.views['celladore-baton-workbench']({app:h.app});await view.onOpen();
+ preview(h.command('link-selected-note'),id).fire('click');assert.ok(view.contentEl.find('a',id));
+ h.view.editor.value=original;h.command('manage-links');assert.equal(view.contentEl.find('a',id),undefined);modal.close();
+ preview(h.command('link-selected-note'),other).fire('click');assert.equal(view.contentEl.find('a',id),undefined);assert.ok(view.contentEl.find('a',other));
+ h.view.editor.value=original;h.command('index-selected-note');assert.equal(view.contentEl.find('a',other),undefined);
+ preview(h.command('link-selected-note'),id).fire('click');assert.ok(view.contentEl.find('a',id));h.view.editor.value=original;
+ preview(h.command('link-selected-note'),other).fire('click');assert.equal(view.contentEl.find('a',id),undefined);assert.ok(view.contentEl.find('a',other));await view.onClose();
+});
+
+test('compiled link and manage commands refuse an exact fenced example without writing',()=>{
+ const h=host();preview(h.command('link-selected-note'),id).fire('click');
+ const example='~~~markdown\n'+h.view.editor.value+'~~~\n';h.view.editor.value=example;
+ const writes=h.view.editor.writes;const manage=h.command('manage-links');assert.equal(manage.contentEl.find('button','Apply reviewed local patch'),undefined);
+ const link=h.command('link-selected-note');assert.equal(link.contentEl.find('button','Apply local link'),undefined);
+ assert.equal(h.view.editor.value,example);assert.equal(h.view.editor.writes,writes);
+});

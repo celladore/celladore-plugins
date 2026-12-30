@@ -19,7 +19,8 @@ explicitly isolated synthetic workflow demo. It is **not connected to Baton**.
    session. Inspect/cancel/discard from the sidebar. Clearing, plugin disable,
    or restart loses session data unless you explicitly save an encrypted local
    draft archive. A passphrase archive can be restored manually within the
-   original 24h draft lifetime; no automatic replay or credential cache.
+   original 24h draft lifetime; expired drafts are marked and excluded from new
+   archives. No automatic replay or credential cache.
 5. To demonstrate the workflow, switch to the **synthetic fixture**. Use the
    sample task graph to create/frame/claim, hand off to the sample recipient,
    acknowledge/complete, submit synthetic evidence, verify and close. The
@@ -29,7 +30,9 @@ explicitly isolated synthetic workflow demo. It is **not connected to Baton**.
    sample status/evidence/decision/handoff return to a synthetic note; apply
    manually. None of these fixture operations calls Baton or a real agent.
 
-The same exact link is idempotent. Malformed, conflicting or copied metadata,
+The same link is idempotent. Duplicate note IDs are detected only across files
+explicitly observed in the current session, not across an unobserved vault or
+after restart before both files are observed. Malformed or conflicting metadata,
 unfinished fenced code/frontmatter, oversized notes, active editor/file changes
 and intervening edits fail closed. Legacy v1 links can be read and explicitly
 upgraded; new markers are `<!-- baton-link:v2:start -->` and
@@ -67,7 +70,8 @@ Use a separate disposable test vault, never a real knowledge vault. See the
     npm test
 
 TypeScript uses pinned official Obsidian API declarations. `dist/package`
-contains exactly main.js, manifest.json, styles.css, README.md and LICENSE;
+contains exactly main.js, manifest.json, styles.css, README.md, LICENSE,
+NATIVE-ACCEPTANCE.md and SCOPE.md;
 `dist/test` is not a release artifact. Synthetic editor/sidebar tests exercise
 compiled entrypoint. Actual native Obsidian installation is still unverified.
 A dedicated path-filtered CI validates package only; no publish or auto-install.

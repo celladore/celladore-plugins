@@ -3,7 +3,7 @@ export const APP_ORIGIN = 'https://app.baton.celladoresystems.com';
 export const START = '<!-- baton-link:v1:start -->';
 export const END = '<!-- baton-link:v1:end -->';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const MAX_NOTE_LENGTH = 1_000_000;
+export const MAX_NOTE_LENGTH = 1_000_000;
 const EMPTY = '00000000-0000-0000-0000-000000000000';
 
 export type TaskId = string & { readonly __taskId: unique symbol };
@@ -41,6 +41,7 @@ export function inspect(note: string): LinkState {
   if (start < 0 || end < start || note.indexOf(START,start+START.length)>=0
       || note.indexOf(END,end+END.length)>=0
       || (start > 0 && note[start-1] !== '\n')) return {kind:'conflict'};
+  if (unfinishedFence(note.slice(0,start))) return {kind:'conflict'};
   const after = end + END.length;
   if (after < note.length && !note.startsWith('\r\n',after) && !note.startsWith('\n',after)) return {kind:'conflict'};
   const raw = note.slice(start,after);
@@ -56,9 +57,13 @@ export function inspect(note: string): LinkState {
 
 // Refuse to append within an unfinished top-level fenced code/frontmatter
 // region. This conservative check does not attempt to repair a Markdown note.
-function unfinishedFence(note:string):boolean {
-  const lines=note.split(/\r?\n/);
-  if (lines[0]==='---' && !lines.slice(1).some(line=>line==='---'||line==='...')) return true;
+export function unfinishedFence(note:string):boolean {
+  let lines=note.split(/\r?\n/);
+  if (lines[0]==='---') {
+    const end=lines.findIndex((line,i)=>i>0&&(line==='---'||line==='...'));
+    if(end<0)return true;
+    lines=lines.slice(end+1);
+  }
   let open:{marker:string;length:number}|null=null;
   for (const line of lines) {
     const match=/^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
@@ -88,5 +93,6 @@ export function planLink(note:string,id:TaskId):LinkPlan {
   const newline = note.includes('\r\n') ? '\r\n' : '\n';
   const separator = note.length===0 || note.endsWith(newline+newline) ? ''
     : note.endsWith(newline) ? newline : newline+newline;
-  return {kind:'append',taskId:id,append:separator+block(id,newline)+newline};
+  const append=separator+block(id,newline)+newline;
+  return note.length+append.length>MAX_NOTE_LENGTH?{kind:'conflict'}:{kind:'append',taskId:id,append};
 }

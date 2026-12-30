@@ -141,3 +141,47 @@ test('concurrent synthetic send or reconciliation is fenced; clear invalidates p
   assert.equal((await first).state,'accepted');assert.equal(fixture.list().length,2);
   const pending=outbox.preview(create);outbox.clear();await assert.rejects(pending);
 });
+
+test('managed blocks inside closed or unclosed Markdown fenced code and frontmatter are never editable',()=>{
+ const v1=planLink('',T1).append,v2=planMapping('','add',T1,()=>ID).text;
+ for(const block of [v1,v2])for(const note of ['~~~markdown\n'+block+'~~~\n','\x60\x60\x60md\n'+block+'\x60\x60\x60\n','  ~~~~\n'+block+'  ~~~\n','---\n'+block+'---\n','~~~\n'+block]){
+  assert.equal(inspectMappings(note).kind,'conflict');assert.equal(planMapping(note,'add',T2,()=>ID).kind,'conflict');assert.equal(planMapping(note,'unlink',T1,()=>ID).kind,'conflict');
+ }
+ for(const block of [v1,v2]){
+  const valid='~~~markdown\nexample\n~~~\n\n'+block;
+  assert.notEqual(inspectMappings(valid).kind,'conflict');assert.equal(planMapping(valid,'unlink',T1,()=>ID).kind,'change');
+ }
+});
+test('patch output never exceeds readable note limit, including legacy upgrade and v2 extension',()=>{
+ const limit=1_000_000;
+ assert.equal(planLink('x'.repeat(limit),T1).kind,'conflict');assert.equal(planMapping('x'.repeat(limit),'add',T1,()=>ID).kind,'conflict');
+ const small='x'.repeat(limit-1000),legacy=small+planLink(small,T1).append;
+ const upgraded=apply(legacy,planMapping(legacy,'add',T2,()=>ID));assert.equal(inspectMappings(upgraded).kind,'mapped');
+ const fullLegacy='x'.repeat(limit-legacy.length)+legacy;assert.equal(fullLegacy.length,limit);assert.equal(inspectMappings(fullLegacy).kind,'legacy');assert.equal(planMapping(fullLegacy,'add',T2,()=>ID).kind,'conflict');
+ const mapped=apply(small,planMapping(small,'add',T1,()=>ID));const full='x'.repeat(limit-mapped.length)+mapped;
+ assert.equal(full.length,limit);assert.equal(inspectMappings(full).kind,'mapped');assert.equal(planMapping(full,'add',T2,()=>ID).kind,'conflict');assert.equal(planMapping(full,'unlink',T1,()=>ID).kind,'change');
+});
+test('re-enrolling same observed file replaces stale row and duplicate file never steals original',()=>{
+ const index=new MappingIndex(),original={},other={};
+ assert.equal(index.observe({noteId:ID,taskIds:[T1]},original,'first'),true);
+ assert.equal(index.observe({noteId:T2,taskIds:[T1]},other,'other'),true);
+ assert.equal(index.observe({noteId:T2,taskIds:[T2]},original,'duplicate'),false);
+ assert.deepEqual(index.list(),[{noteId:T2,path:'other',taskIds:[T1]}]);
+ assert.equal(index.observe({noteId:ID,taskIds:[T1]},original,'first'),true);
+ const another='dddddddd-dddd-4ddd-8ddd-dddddddddddd';assert.equal(index.observe({noteId:another,taskIds:[T2]},original,'re-enrolled'),true);
+ assert.deepEqual(index.list().map(r=>r.noteId).sort(),[T2,another].sort());assert.equal(index.list().find(r=>r.noteId===another).path,'re-enrolled');
+});
+test('complete serialized entry wrapper counts toward exact queue limit and accepted list restores',async()=>{
+ const q=new SessionOutbox('local');q.setEnabled(true);
+ const bytes=v=>Buffer.byteLength(JSON.stringify(v));const max=1048576;
+ const big={kind:'frame',projectId:FIXTURE_PROJECT,taskId:FIXTURE_TASK,expectedRevision:'unverified-local',description:'"'.repeat(4000),criteria:Array.from({length:8},(_,i)=>({criteria:'"'.repeat(499)+i,validationMethod:'manual',requiredArtifact:'"'.repeat(256)})),closeoutRequirement:'tests'};
+ while(max-bytes(q.list())>25000)assert.ok(q.confirm(await q.preview(big)));
+ const small={...big,description:'x',criteria:[{criteria:'x',validationMethod:'manual'}]};
+ while(max-bytes(q.list())>4000)assert.ok(q.confirm(await q.preview(create)));
+ const probe=await q.preview(small),entry={intent:probe,state:'local-draft',attempts:0,nextAttemptAt:0};const base=bytes([...q.list(),entry]);q.cancelPreview(probe.operationId);
+ const padding=max-base+1;assert.ok(padding>=0&&padding<4000);
+ const candidate=await q.preview({...small,description:'x'.repeat(1+padding)}),over={intent:candidate,state:'local-draft',attempts:0,nextAttemptAt:0};
+ assert.equal(bytes([...q.list(),over]),max+1);assert.ok(bytes([...q.list(),candidate])<=max);assert.equal(q.confirm(candidate),null);q.cancelPreview(candidate.operationId);
+ const exact=await q.preview({...small,description:'x'.repeat(padding)});assert.ok(q.confirm(exact));assert.equal(bytes(q.list()),max);
+ assert.equal(await new SessionOutbox('local').restoreLocalDrafts(q.list()),true);
+});

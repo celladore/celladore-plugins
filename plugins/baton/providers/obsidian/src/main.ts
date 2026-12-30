@@ -15,6 +15,7 @@ class LinkModal extends Modal {
     this.contentEl.empty();
     this.titleEl.setText('Link note to Baton task');
     this.contentEl.createEl('p',{text:'Selected note: '+this.selection.path});
+    if(!this.state.observe(this.selection)){this.contentEl.createEl('p',{text:'Conflicting or copied observed note identity. No changes made.'});return;}
     this.contentEl.createEl('p',{text:'Local only. No note contents, title, path, task identifier or other data will be sent by this plugin. Clicking a saved link later opens Baton in your browser.'});
     const label=this.contentEl.createEl('label',{text:'Full task UUID or exact Baton task URL'});
     const input=label.createEl('input',{type:'text',attr:{placeholder:'https://app.baton.celladoresystems.com/tasks/...'}});
@@ -104,7 +105,8 @@ export default class BatonObsidianPlugin extends Plugin {
       const s=selected(editor,view);
       if(!s){new Notice('Open a Markdown note first.');return;}
       const current=inspectMappings(s.original);
-      if(current.kind!=='mapped'||!this.state.observe(s)){new Notice('No unambiguous multi-link mapping. Review the note locally.');return;}
+      const observed=this.state.observe(s);
+      if(current.kind!=='mapped'||!observed){new Notice('No unambiguous multi-link mapping. Review the note locally.');return;}
       new Notice('Indexed this note locally for this session only.');
       void this.openWorkbench();
     }});
@@ -120,8 +122,9 @@ export default class BatonObsidianPlugin extends Plugin {
         if(!(view instanceof MarkdownView)||!(view.file instanceof TFile)||view.editor!==editor){
           new Notice('Open a Markdown note first.');return;
         }
-        const state=inspectMappings(editor.getValue());
-        if(state.kind!=='legacy'&&state.kind!=='mapped'){new Notice('No unambiguous Baton link in this note.');return;}
+        const snap=selected(editor,view)!;
+        const state=inspectMappings(snap.original);
+        if(!this.state.observe(snap)||state.kind!=='legacy'&&state.kind!=='mapped'){new Notice('No unambiguous Baton link in this note.');return;}
         new StatusModal(this.app,state.kind==='legacy'?[state.taskId]:state.value.taskIds).open();
       }});
   }
