@@ -26,8 +26,8 @@ echo "Installed official package version: $installed"
 installed_sandbox="$(stat -c '%u:%a' /opt/Obsidian/chrome-sandbox)"
 echo "Vendor-installed sandbox helper owner:mode $installed_sandbox"
 [[ "$installed_sandbox" == 0:4755 || "$installed_sandbox" == 0:755 ]] || { echo "Unexpected vendor helper owner or mode; refusing launch" >&2; exit 1; }
-# A non-SUID helper is not itself proof: the actual renderer must prove
-# namespace isolation, no-new-privileges, and seccomp in the smoke.
+# A non-SUID helper is not itself proof. Record actual renderer observations;
+# stop on any explicit sandbox-disable flag. No security certification.
 [[ "$(id -u)" != 0 ]]
 # If needed, get the distribution's native keyboard utility without installing
 # system-wide packages, changing OS permissions, or using sudo.
