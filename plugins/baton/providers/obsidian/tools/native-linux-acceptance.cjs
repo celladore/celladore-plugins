@@ -110,6 +110,10 @@ async function pageWith(predicate) {
   return null;
 }
 function xdo(...args) { execFileSync(keyboard,args,{timeout:7000,stdio:'ignore'}); }
+function xdoText(...args) {
+  try { return execFileSync(keyboard,args,{timeout:7000,encoding:'utf8'}).trim(); }
+  catch { return ''; }
+}
 // Visible X windows of the exact spawned app (no window manager under Xvfb).
 function appWindows() {
   try { return execFileSync(keyboard,['search','--onlyvisible','--pid',String(child.pid)],{timeout:7000,encoding:'utf8'}).split('\n').filter(id=>/^[0-9]+$/.test(id)); }
@@ -200,12 +204,25 @@ async function main(){
   const open=cdp.click('button','Open','body',45000);
   const picker=(async()=>{
     const dialog=await wait('owned native folder picker window',()=>appWindows().find(id=>!before.has(id)),15000);
+    console.log('Native folder picker window: '+JSON.stringify(xdoText('getwindowname',dialog)));
     // No window manager under Xvfb: give the exact new app window focus.
     xdo('windowfocus','--sync',dialog);
     await delay(500);
+    console.log('Focused window before typing: '+JSON.stringify(xdoText('getwindowfocus','getwindowname')));
     // Native OS folder picker: use keyboard, never a path outside the fixture.
-    xdo('key','ctrl+l'); xdo('type','--clearmodifiers',vault); xdo('key','Return');
-    await delay(1200); xdo('key','Return');
+    // A trailing slash makes the location entry open the folder itself; the
+    // next Return then selects the folder now shown, which is the fixture.
+    xdo('key','ctrl+l'); xdo('type','--clearmodifiers',vault+'/'); xdo('key','Return');
+    for(let attempt=1; attempt<=3 && appWindows().includes(dialog); attempt++){
+      await delay(1200);
+      if(!appWindows().includes(dialog))break;
+      console.log('Native folder picker still open before Return '+attempt+'; focus '+JSON.stringify(xdoText('getwindowfocus','getwindowname')));
+      xdo('windowfocus','--sync',dialog);
+      xdo('key','Return');
+    }
+    await delay(1000);
+    if(appWindows().includes(dialog))throw Error('Native folder picker did not close after entering the synthetic fixture');
+    console.log('Native folder picker closed after entering the synthetic fixture');
   })();
   const [mouseResult,pickerResult]=await Promise.allSettled([open,picker]);
   if(pickerResult.status!=='fulfilled')throw pickerResult.reason;

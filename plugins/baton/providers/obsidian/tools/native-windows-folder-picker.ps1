@@ -140,12 +140,14 @@ if($byControlId){
   [BatonDialogChildren]::SetText($editHandle,$fixture)
   if(-not ([BatonDialogChildren]::GetText($editHandle)).Equals($fixture,[StringComparison]::OrdinalIgnoreCase)){throw 'Exact synthetic directory not entered'}
   if((Get-OwnedDialog) -ne $window){throw 'Owned native folder dialog changed'}
-  # Confirming a typed folder path can first navigate the dialog into that
-  # folder and clear the name box; a second confirm then selects the folder
-  # now shown, which is the fixture. Never confirm any other typed text.
+  # Confirming a typed full folder path first moves the dialog to the parent
+  # folder and leaves only the fixture's own (random, disposable) folder name
+  # in the name box; the next confirm selects it. Never confirm any other
+  # text. The vault registry check afterwards proves the exact fixture path.
+  $leaf=[IO.Path]::GetFileName($fixture)
   for($attempt=1; $attempt -le 3 -and (Get-OwnedDialog) -eq $window; $attempt++){
     $typed=[BatonDialogChildren]::GetText($editHandle)
-    if($typed -and -not $typed.Equals($fixture,[StringComparison]::OrdinalIgnoreCase)){throw 'Owned folder dialog name box changed to another path'}
+    if($typed -and -not ($typed.Equals($fixture,[StringComparison]::OrdinalIgnoreCase) -or $typed.Equals($leaf,[StringComparison]::OrdinalIgnoreCase))){throw 'Owned folder dialog name box changed to another path'}
     $sent=if($attempt -lt 3){[BatonDialogChildren]::Confirm($window,$win32.ButtonHandles[0])}else{[BatonDialogChildren]::Press($win32.ButtonHandles[0])}
     if(-not $sent){throw 'Owned folder dialog OK button could not be pressed'}
     $deadline=(Get-Date).AddSeconds(4)
