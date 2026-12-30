@@ -1,0 +1,16 @@
+{
+  "name": "celladore-baton-obsidian",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && node build.cjs",
+    "test": "npm run build && node --test tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "obsidian": "1.16.0",
+    "typescript": "5.9.3",
+    "esbuild": "0.28.2"
+  }
+}
