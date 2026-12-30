@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {spawn, execFileSync} = require('node:child_process');
+const {spawn, execFile, execFileSync} = require('node:child_process');
 
 const vault = process.env.BATON_NATIVE_VAULT;
 const binary = process.env.BATON_NATIVE_OBSIDIAN;
@@ -55,9 +55,9 @@ class Session {
     await new Promise((resolve,reject)=>{ const timer=setTimeout(()=>reject(Error('CDP socket timeout')),4000); ws.addEventListener('open',()=>{clearTimeout(timer); resolve();},{once:true}); ws.addEventListener('error',()=>{clearTimeout(timer);reject(Error('CDP socket failed'));},{once:true}); });
     return new Session(ws);
   }
-  send(method,params={}) {
+  send(method,params={},timeout=4000) {
     const id=++this.sequence;
-    return new Promise((resolve,reject)=>{ const timer=setTimeout(()=>{this.pending.delete(id);reject(Error('CDP timeout: '+method));},4000); this.pending.set(id,{resolve,reject,timer}); this.ws.send(JSON.stringify({id,method,params})); });
+    return new Promise((resolve,reject)=>{ const timer=setTimeout(()=>{this.pending.delete(id);reject(Error('CDP timeout: '+method));},timeout); this.pending.set(id,{resolve,reject,timer}); this.ws.send(JSON.stringify({id,method,params})); });
   }
   async evaluate(fn,...args) {
     const expression='('+fn.toString()+')(...'+JSON.stringify(args)+')';
@@ -81,10 +81,10 @@ class Session {
       const r=element.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2};
     },selector,label,scope);
   }
-  async click(selector,label=null,scope='body'){
+  async click(selector,label=null,scope='body',timeout=4000){
     const point=await wait('unique visible control '+(label??selector),()=>this.point(selector,label,scope));
-    await this.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});
-    await this.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
+    await this.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point},timeout);
+    await this.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point},timeout);
   }
   async key(key,code,modifiers=0){
     await this.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers});
@@ -144,10 +144,21 @@ async function main(){
   cdp=await wait('fresh native vault manager',()=>pageWith(async s=>(await s.body()).includes('Open folder as vault')),40000);
   await reportNativeRendererPhase('vault manager');
   passed('official Obsidian desktop GUI launched in fresh isolated profile');
-  await cdp.click('button','Open');
-  await delay(1200);
-  // Native OS folder picker: use keyboard, never a path outside the fixture.
-  execFileSync('pwsh',['-NoLogo','-NoProfile','-NonInteractive','-File',path.join(__dirname,'native-windows-folder-picker.ps1'),'-Vault',vault,'-ExpectedBrowserPid',String(child.pid)],{timeout:25000,stdio:'inherit'});
+  // Opening the native OS picker can block the CDP mouse-event response until
+  // the modal returns. Handle the owned foreground dialog concurrently.
+  const open=cdp.click('button','Open','body',30000);
+  const picker=new Promise((resolve,reject)=>{
+    execFile('pwsh',['-NoLogo','-NoProfile','-NonInteractive','-File',path.join(__dirname,'native-windows-folder-picker.ps1'),'-Vault',vault,'-ExpectedBrowserPid',String(child.pid)],{timeout:25000},(error,stdout,stderr)=>{
+      if(stdout)console.log(stdout.trim());
+      if(error)reject(Error('Owned desktop folder picker failed: '+(stderr||error.message)));
+      else resolve();
+    });
+  });
+  const [mouseResult,pickerResult]=await Promise.allSettled([open,picker]);
+  if(pickerResult.status!=='fulfilled')throw pickerResult.reason;
+  // The old manager target may close as the new vault opens. The following
+  // actual new vault renderer and note checks, not this acknowledgement, prove it.
+  if(mouseResult.status!=='fulfilled')console.log('Vault manager mouse response ended after owned picker: '+mouseResult.reason.message);
   cdp.close();
   cdp=await wait('synthetic vault file explorer',()=>pageWith(async s=>(await s.body()).includes('Synthetic-note')),35000);
   await reportNativeRendererPhase('synthetic vault');
