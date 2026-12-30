@@ -110,3 +110,6 @@ manifest version and release assets. This package remains a subdirectory
 in the existing source repository; dedicated publication packaging/repository
 review and actual isolated desktop acceptance are still required. Nothing
 here changes another plugin's license or invokes a publication workflow.
+
+See [full product and architecture scope](SCOPE.md) for the planned gated MVP,
+authority model, privacy boundaries, delivery phases and acceptance matrix.
