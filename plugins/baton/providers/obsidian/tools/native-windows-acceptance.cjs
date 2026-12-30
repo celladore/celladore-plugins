@@ -114,6 +114,7 @@ async function command(name){
   // through DevTools were not acted on by the app on the hosted runners.
   await cdp.click('.clickable-icon','Open command palette');
   await wait('command palette',()=>cdp.point('.prompt input',null));
+  console.log('Command palette open for '+name);
   await cdp.field('input',name,'.prompt');
   // Run the command only when the palette's own highlighted suggestion is
   // exactly it (its text can include a hotkey hint, so read its title).
@@ -124,6 +125,7 @@ async function command(name){
   if(selected){
     await cdp.key('Enter','Enter');
     const closed=await wait('command palette closed',()=>cdp.evaluate(()=>!document.querySelector('.prompt')),3000).catch(()=>false);
+    console.log('Command '+name+' run by Enter; palette closed: '+closed);
     if(closed)return;
   }
   const point=await wait('unique visible command '+name,async()=>
@@ -181,6 +183,11 @@ async function main(){
   if(mouseResult.status!=='fulfilled')console.log('Vault manager mouse response ended after owned picker: '+mouseResult.reason.message);
   cdp.close();
   cdp=await wait('synthetic vault file explorer',()=>pageWith(async s=>(await s.body()).includes('Synthetic-note')),35000);
+  // The new vault window may not hold OS focus after the native picker;
+  // bring this exact page forward and let it behave as focused.
+  await cdp.send('Page.bringToFront');
+  await cdp.send('Emulation.setFocusEmulationEnabled',{enabled:true});
+  console.log('Vault page focused: '+await cdp.evaluate(()=>document.hasFocus()));
   await reportNativeRendererPhase('synthetic vault');
   await wait('native vault registry contains exactly fixture',()=>{
     const registry=JSON.parse(fs.readFileSync(path.join(process.env.APPDATA,'obsidian','obsidian.json'),'utf8'));

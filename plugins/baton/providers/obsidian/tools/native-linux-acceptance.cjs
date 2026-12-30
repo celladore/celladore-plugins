@@ -111,6 +111,15 @@ async function pageWith(predicate) {
   return null;
 }
 function xdo(...args) { execFileSync(keyboard,args,{timeout:7000,stdio:'ignore'}); }
+// Failure evidence: the whole Xvfb screen (fixture-only), when ImageMagick
+// is present on the hosted image. Printed in chunks for the job log.
+function screenShot(label) {
+  try {
+    const data=execFileSync('import',['-window','root','-quality','35','jpg:-'],{timeout:10000,maxBuffer:8e6}).toString('base64');
+    const parts=data.match(/.{1,6000}/g)??[];
+    parts.forEach((part,i)=>console.log('XSHOT '+label+' '+(i+1)+'/'+parts.length+' '+part));
+  } catch(e) { console.log('X screen capture unavailable: '+e.message.split('\n')[0]); }
+}
 function xdoText(...args) {
   try { return execFileSync(keyboard,args,{timeout:7000,encoding:'utf8'}).trim(); }
   catch { return ''; }
@@ -125,6 +134,7 @@ async function command(name){
   // through DevTools were not acted on by the app on the hosted runners.
   await cdp.click('.clickable-icon','Open command palette');
   await wait('command palette',()=>cdp.point('.prompt input',null));
+  console.log('Command palette open for '+name);
   await cdp.field('input',name,'.prompt');
   // Run the command only when the palette's own highlighted suggestion is
   // exactly it (its text can include a hotkey hint, so read its title).
@@ -135,6 +145,7 @@ async function command(name){
   if(selected){
     await cdp.key('Enter','Enter');
     const closed=await wait('command palette closed',()=>cdp.evaluate(()=>!document.querySelector('.prompt')),3000).catch(()=>false);
+    console.log('Command '+name+' run by Enter; palette closed: '+closed);
     if(closed)return;
   }
   const point=await wait('unique visible command '+name,async()=>
@@ -230,7 +241,10 @@ async function main(){
     // Native OS folder picker: use keyboard, never a path outside the fixture.
     // Typing the path with a trailing slash closed the picker without a
     // selection. Type the exact path; extra Returns below confirm it.
-    xdo('key','ctrl+l'); xdo('type','--clearmodifiers',vault); xdo('key','Return');
+    xdo('key','ctrl+l'); xdo('type','--clearmodifiers',vault);
+    await delay(400); screenShot('typed');
+    xdo('key','Return');
+    await delay(600); screenShot('after-return');
     for(let attempt=1; attempt<=3 && appWindows().includes(dialog); attempt++){
       await delay(1200);
       if(!appWindows().includes(dialog))break;
@@ -264,6 +278,11 @@ async function main(){
   }
   passed('actual native vault manager registered only the exact synthetic fixture');
   cdp=await wait('synthetic vault file explorer',()=>pageWith(async s=>(await s.body()).includes('Synthetic-note')),35000);
+  // The new vault window may not hold OS focus after the native picker;
+  // bring this exact page forward and let it behave as focused.
+  await cdp.send('Page.bringToFront');
+  await cdp.send('Emulation.setFocusEmulationEnabled',{enabled:true});
+  console.log('Vault page focused: '+await cdp.evaluate(()=>document.hasFocus()));
   await reportNativeRendererPhase('synthetic vault');
   await cdp.click('.nav-file-title-content','Synthetic-note');
   // Settings -> community plugins, exactly one built candidate; this is consented
