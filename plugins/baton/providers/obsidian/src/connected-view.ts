@@ -59,15 +59,17 @@ export class ConnectedWorkflowModal extends Modal {
         if(ok)this.render();else status.setText('Recovery unavailable; nothing was sent.');
       }));
     }
-    const previewRegion=root.createDiv();
-    const clear=()=>{if(this.preview)s.cancel(this.preview.mutation.request.operationId);this.preview=null;previewRegion.empty();};
+    const previewRegion=root.createDiv();let formGeneration=0;
+    const clear=()=>{formGeneration++;if(this.preview)s.cancel(this.preview.mutation.request.operationId);this.preview=null;previewRegion.empty();};
+    const input=(parent:HTMLElement,label:string)=>{const field=this.field(parent,label);field.addEventListener('input',clear);return field;};
+    const choiceField=<T extends string>(parent:HTMLElement,label:string,values:readonly T[])=>{const field=this.choose(parent,label,values);field.addEventListener('change',clear);return field;};
     const review=(operation:Mutation)=>run(async()=>{
-      clear();const p=await s.preview(operation);if(!active()){if(p)s.cancel(p.mutation.request.operationId);return;}
+      clear();const generation=formGeneration;const p=await s.preview(operation);if(!active()||generation!==formGeneration){if(p)s.cancel(p.mutation.request.operationId);return;}
       if(!p){status.setText('No preview: current scope or input unavailable.');return;}
       this.preview=p;status.setText('Review the exact selected fields and recipient before confirming.');
       previewRegion.createEl('pre',{text:JSON.stringify(p.mutation,null,2),cls:'baton-preview'});
       const confirm=this.button(previewRegion,'Confirm this exact remote action',()=>run(async()=>{
-        if(this.preview!==p)return;
+        if(this.preview!==p||generation!==formGeneration)return;
         confirm.disabled=true;this.preview=null;
         const r=await s.confirm(p);
         if(!active())return;
@@ -116,7 +118,7 @@ export class ConnectedWorkflowModal extends Modal {
       if(page.nextOffset!==null)this.button(result,'Next task page',()=>tasks(page.nextOffset!));
     });
     this.button(root,'Load current tasks',()=>tasks());
-    const title=this.field(root,'New task title (typed explicitly, not copied from notes)');
+    const title=input(root,'New task title (typed explicitly, not copied from notes)');
     actions.push(this.button(root,'Preview title-only task',()=>review({kind:'create',request:{projectId,operationId:s.operationId(),title:normalizeText(title.value)}})));
     if(!this.task)return;
     const current=this.task.task,taskId=current.id;
@@ -124,10 +126,10 @@ export class ConnectedWorkflowModal extends Modal {
     root.createEl('p',{text:'Current task revision: '+current.revision});
     root.createEl('p',{text:'Evidence, decisions and handoffs below are current server projections, not independent artifact verification.'});
     const base=()=>({projectId,taskId,operationId:s.operationId(),expectedRevision:current.revision});
-    const description=this.field(root,'Frame description');
-    const criterion=this.field(root,'Acceptance criterion');
-    const method=this.choose(root,'Verification method',VALIDATION_METHODS);
-    const closeout=this.choose(root,'Closeout requirement',CLOSEOUT_REQUIREMENTS);
+    const description=input(root,'Frame description');
+    const criterion=input(root,'Acceptance criterion');
+    const method=choiceField(root,'Verification method',VALIDATION_METHODS);
+    const closeout=choiceField(root,'Closeout requirement',CLOSEOUT_REQUIREMENTS);
     actions.push(this.button(root,'Preview frame',()=>review({kind:'frame',request:{...base(),description:normalizeText(description.value),
       criteria:[{criteria:normalizeText(criterion.value),validationMethod:method.value as ValidationMethod}],closeoutRequirement:closeout.value as CloseoutRequirement}})));
     actions.push(this.button(root,'Preview self-claim',()=>review({kind:'claim',request:base()})));
@@ -143,11 +145,11 @@ export class ConnectedWorkflowModal extends Modal {
       result.createEl('p',{text:child.action+' | '+child.state+' | revision '+child.revision});
       const childBase=()=>({...base(),expectedRevision:child.revision});
       if(action==='decision_resolve'){
-        const rationale=this.field(result,'Your decision rationale');
+        const rationale=input(result,'Your decision rationale');
         for(const choice of ['proceed','stop'] as const)actions.push(this.button(result,'Preview decision: '+choice,()=>review({kind:'decision',request:{...childBase(),decisionId:entityId,choice,rationale:normalizeText(rationale.value)}})));
       }else if(action==='evidence_verify'){
-        const rationale=this.field(result,'Your evidence review rationale');
-        const digest=this.field(result,'Independently observed artifact SHA-256 (do not paste keys)');
+        const rationale=input(result,'Your evidence review rationale');
+        const digest=input(result,'Independently observed artifact SHA-256 (do not paste keys)');
         for(const choice of ['pass','reject'] as const)actions.push(this.button(result,'Preview evidence: '+choice,()=>{
           const observedDigestSha256=parseRevision(digest.value);if(!observedDigestSha256){status.setText('Exact independently observed SHA-256 required.');return;}
           review({kind:'verify',request:{...childBase(),evidenceId:entityId,choice,rationale:normalizeText(rationale.value),observedDigestSha256}});

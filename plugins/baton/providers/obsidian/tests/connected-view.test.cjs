@@ -7,7 +7,7 @@ class Element{
  createEl(tag,opts={}){const e=new Element(tag,opts);this.children.push(e);return e;}
  createDiv(){return this.createEl('div');}addClass(){}empty(){this.children=[];this.text='';}
  setText(text){this.empty();this.text=text;}addEventListener(event,fn){this.events[event]=fn;}
- fire(){if(!this.disabled)this.events.click?.();}
+ fire(event='click'){if(!this.disabled)this.events[event]?.();}
  find(tag,text){if(this.tag===tag&&this.text===text)return this;for(const x of this.children){const match=x.find(tag,text);if(match)return match;}}
 }
 class Modal {constructor(app){this.app=app;this.titleEl=new Element();this.contentEl=new Element();}open(){this.onOpen();}close(){this.onClose();}}
@@ -70,4 +70,19 @@ test('connected selection follows explicit cursor and redacts confidential data 
  assert.deepEqual(fetched,[0,20]);session.close();
  assert.ok(m.contentEl.find('p','Current session unavailable. Previously displayed remote data was cleared. Reopen only after current authorization.'));
  assert.equal(m.contentEl.find('button','Synthetic second page ('+projectId+')'),undefined);m.close();
+});
+test('edited form after preview invalidates old confirmation and requires a fresh exact review',async()=>{
+ let calls=0,titleSent='';
+ const port={...disabledPersonalSync,getSession:async()=>binding,listProjects:async()=>({items:[{id:projectId,name:'Synthetic project',status:'active'}],nextOffset:null}),
+ create:async input=>{calls++;titleSent=input.title;return {status:'created',operationId:input.operationId,task};}};
+ const session=await ConnectedSession.open(port),m=new ConnectedWorkflowModal({},session);m.open();
+ m.contentEl.find('button','Load current personal projects').fire();
+ (await wait(()=>m.contentEl.find('button','Synthetic project ('+projectId+')'))).fire();
+ const title=await wait(()=>m.contentEl.find('label','New task title (typed explicitly, not copied from notes)').children[0]);
+ title.value='Old reviewed title';m.contentEl.find('button','Preview title-only task').fire();
+ const stale=await wait(()=>m.contentEl.find('button','Confirm this exact remote action'));
+ title.value='New reviewed title';title.fire('input');stale.fire();await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(calls,0);m.contentEl.find('button','Preview title-only task').fire();
+ const current=await wait(()=>m.contentEl.find('button','Confirm this exact remote action'));current.fire();await wait(()=>calls===1);
+ assert.equal(titleSent,'New reviewed title');m.close();
 });
