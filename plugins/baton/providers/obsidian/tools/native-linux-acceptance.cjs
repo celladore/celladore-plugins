@@ -117,6 +117,40 @@ async function command(name){
 async function waitFile(expect) {
   await wait('native editor persisted synthetic note',()=>expect(fs.readFileSync(first,'utf8')),12000);
 }
+// Verify the real Linux renderer process, not merely the existence of a
+// vendor helper. Modern Chromium may use namespace sandbox + seccomp in
+// place of the setuid helper. Do not change either host policy or launch flags.
+function rendererSandboxActive(rootPid) {
+  const seen = new Set();
+  const pending = [rootPid];
+  const renderers = [];
+  while (pending.length) {
+    const pid = pending.shift();
+    if (seen.has(pid)) continue;
+    seen.add(pid);
+    try {
+      const children=fs.readFileSync('/proc/'+pid+'/task/'+pid+'/children','utf8').trim();
+      for (const id of children.split(/\s+/)) if (/^[1-9][0-9]*$/.test(id)) pending.push(Number(id));
+      const args=fs.readFileSync('/proc/'+pid+'/cmdline','utf8').split('\0');
+      if (args.some(a=>/^--(?:no-sandbox|disable-(?:setuid|seccomp-filter|namespace)-sandbox)(?:=|$)/.test(a))) {
+        throw Error('Native process has a sandbox-disable flag');
+      }
+      if (!args.includes('--type=renderer')) continue;
+      const status=fs.readFileSync('/proc/'+pid+'/status','utf8');
+      const number=(key)=>Number(status.match(new RegExp('^'+key+':\\s+(\\d+)','m'))?.[1]);
+      const ns=status.match(/^NSpid:\s+([0-9\s]+)$/m)?.[1].trim().split(/\s+/);
+      renderers.push(number('Uid')===process.getuid() &&
+        number('NoNewPrivs')===1 && number('Seccomp')===2 && !!ns && ns.length>1);
+    } catch(error) {
+      // A descendant can exit during sampling; never turn an inaccessible or
+      // unknown renderer into a pass. Retry while the native app is starting.
+      if(error.code==='ENOENT' || error.code==='ESRCH') return false;
+      throw error;
+    }
+  }
+  return renderers.length>0 && renderers.every(Boolean);
+}
+
 async function main(){
   const absent=await fetch(origin+'/json/list',{signal:AbortSignal.timeout(1000)}).then(()=>false,()=>true);
   assert.ok(absent,'Dedicated loopback port must be unused before native launch');
@@ -124,6 +158,8 @@ async function main(){
   cdp=await wait('fresh native vault manager',()=>pageWith(async s=>(await s.body()).includes('Open folder as vault')),40000);
   const listeners=execFileSync('ss',['-ltn'],{encoding:'utf8'}).split('\n').filter(s=>s.includes(':'+port+' '));
   assert.ok(listeners.length>0&&listeners.every(s=>/127\.0\.0\.1:9229\s/.test(s)),'Native debug transport not restricted to loopback');
+  await wait('actual renderer namespace and seccomp sandbox',()=>rendererSandboxActive(child.pid));
+  passed('actual renderer is nonroot, no-new-privileges, seccomp-filtered and PID namespaced');
   passed('official Obsidian desktop GUI launched in fresh isolated profile');
   await cdp.click('button','Open');
   await delay(1200);
@@ -132,6 +168,7 @@ async function main(){
   await delay(1200); xdo('key','Return');
   cdp.close();
   cdp=await wait('synthetic vault file explorer',()=>pageWith(async s=>(await s.body()).includes('Synthetic-note')),35000);
+  await wait('actual synthetic vault renderer sandbox',()=>rendererSandboxActive(child.pid));
   await cdp.click('.nav-file-title-content','Synthetic-note');
   // Settings -> community plugins, exactly one built candidate; this is consented
   // only for this fresh fixture. Use the real settings interface, not config edits.
@@ -180,6 +217,7 @@ async function main(){
   await cdp.contains('Disconnected | Personal Space only | Local draft mode');
   await cdp.click('button','Start synthetic sample workspace');
   await cdp.contains('SYNTHETIC');
+  await wait('actual workbench renderer sandbox remains active',()=>rendererSandboxActive(child.pid));
   passed('actual native workbench loaded with synthetic-only status');
   assert.equal(fs.readFileSync(first,'utf8'),saved);
   assert.equal(fs.readFileSync(second,'utf8'),originalSecond);
