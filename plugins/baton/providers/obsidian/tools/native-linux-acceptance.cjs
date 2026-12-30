@@ -84,11 +84,12 @@ class Session {
   }
   async click(selector,label=null,scope='body',timeout=4000){
     const point=await wait('unique visible control '+(label??selector),()=>this.point(selector,label,scope));
+    await this.send('Input.dispatchMouseEvent',{type:'mouseMoved',...point},timeout);
     await this.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point},timeout);
     await this.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point},timeout);
   }
   async key(key,code,modifiers=0){
-    const windowsVirtualKeyCode={KeyA:65,KeyP:80,Escape:27}[code];
+    const windowsVirtualKeyCode={KeyA:65,KeyP:80,Escape:27,Enter:13}[code];
     assert.ok(windowsVirtualKeyCode,'Unsupported native keyboard shortcut');
     await this.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers,windowsVirtualKeyCode});
     await this.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers,windowsVirtualKeyCode});
@@ -125,9 +126,20 @@ async function command(name){
   await cdp.click('.clickable-icon','Open command palette');
   await wait('command palette',()=>cdp.point('.prompt input',null));
   await cdp.field('input',name,'.prompt');
-  // A suggestion's text can include its hotkey, so match its title first.
+  // Run the command only when the palette's own highlighted suggestion is
+  // exactly it (its text can include a hotkey hint, so read its title).
+  const selected=await wait('highlighted command '+name,()=>cdp.evaluate(name=>{
+    const el=document.querySelector('.prompt .suggestion-item.is-selected');
+    return !!el&&(el.querySelector('.suggestion-title')??el).innerText.trim().replace(/\s+/g,' ')===name;
+  },name),8000).catch(()=>false);
+  if(selected){
+    await cdp.key('Enter','Enter');
+    const closed=await wait('command palette closed',()=>cdp.evaluate(()=>!document.querySelector('.prompt')),3000).catch(()=>false);
+    if(closed)return;
+  }
   const point=await wait('unique visible command '+name,async()=>
     (await cdp.point('.suggestion-title',name,'.prompt'))??(await cdp.point('.suggestion-item',name,'.prompt')));
+  await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
   await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});
   await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
 }
@@ -216,9 +228,9 @@ async function main(){
     await delay(500);
     console.log('Focused window before typing: '+JSON.stringify(xdoText('getwindowfocus','getwindowname')));
     // Native OS folder picker: use keyboard, never a path outside the fixture.
-    // A trailing slash makes the location entry open the folder itself; the
-    // next Return then selects the folder now shown, which is the fixture.
-    xdo('key','ctrl+l'); xdo('type','--clearmodifiers',vault+'/'); xdo('key','Return');
+    // Typing the path with a trailing slash closed the picker without a
+    // selection. Type the exact path; extra Returns below confirm it.
+    xdo('key','ctrl+l'); xdo('type','--clearmodifiers',vault); xdo('key','Return');
     for(let attempt=1; attempt<=3 && appWindows().includes(dialog); attempt++){
       await delay(1200);
       if(!appWindows().includes(dialog))break;
