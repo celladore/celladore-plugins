@@ -7,6 +7,7 @@ import {randomId} from './workbench';
 import {VIEW,WorkbenchState,WorkbenchView,MappingModal,LocalDraftModal,selected,type Selection} from './views';
 import {disabledReader} from './reader';
 import {LocalArchive} from './vault-archive';
+import {ConnectedWorkflowModal} from './connected-view';
 
 class LinkModal extends Modal {
   private planned:MappingPlan|null = null;
@@ -90,6 +91,7 @@ export default class BatonObsidianPlugin extends Plugin {
     this.state.archive=new LocalArchive({load:()=>this.loadData(),save:value=>this.saveData(value)},this.state.local);
     this.registerView(VIEW,leaf=>new WorkbenchView(leaf,this.state));
     this.addRibbonIcon('list-checks','Open Baton workbench',()=>void this.openWorkbench());
+    this.addCommand({id:'connected-workflow',name:'Connected workflow (unavailable)',callback:()=>new ConnectedWorkflowModal(this.app,null).open()});
     this.addCommand({id:'open-workbench',name:'Open Baton workbench',callback:()=>void this.openWorkbench()});
     this.addCommand({id:'manage-links',name:'Manage selected note task links',editorCallback:(editor,view)=>{
       const s=selected(editor,view);

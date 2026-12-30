@@ -410,3 +410,54 @@ Cross-device writer concurrency and real connected durable intent/receipt
 protocol remain blocked rather than inferred. Native fixture script prepares
 only a newly generated synthetic temporary directory; native app launch/test
 still separate, see NATIVE-ACCEPTANCE.md.
+
+### Proposed connected client controller (unmounted)
+
+The separate source candidates now include an injected dedicated session
+controller for exact fixed-scope reads and seven user-confirmed write
+operations (create title, frame, self-claim, delegate to an admitted agent,
+resolve a decision, verify/reject evidence and close). The native owner
+selects a current admission ID, not an agent credential; delegation is
+not agent execution. An unknown result does not cause a second mutation:
+only the exact original operation receipt can be queried again in the same
+uninterrupted session. Conflict is displayed separately, not overwritten.
+Owner decisions and evidence require their own current child revision.
+No request accepts a vault path, raw note body or credential field.
+Returned task/project/operation/entity IDs and result shapes are checked;
+returned text is non-authoritative content, never executed. No connected
+note update is performed by these candidates.
+
+The proposed fixed HTTP envelope is POST on the exact resource URI,
+Bearer only, JSON operation/input; success 200 plus one result key, with
+no-store. The injected transport is required (not renderer global fetch,
+which may send cross-origin Origin headers). Responses capped 512 KiB,
+requests capped 32 KiB; no automatic retry, external redirects, cookie or
+query parameter. No active endpoint is assumed. A native public-client
+S256 preparation helper requires a previously bound loopback port,
+canonical callback, one-use state, matching issuer, exact resource and
+explicit requested scoped profile. It does not open a listener, launch a
+browser, exchange a token or establish a session.
+
+The installed entry exposes an explicit unavailable connected-workflow command;
+its modal receives no session. The same modal is exercised via a separately
+injected synthetic fixture. The native auth and HTTP candidates are separate
+test artifacts only; no live connect toggle is included.
+No token, remote authority, queue or receipt is persisted. Real native
+listener/transport and exact registered token exchange, a real independently authenticated current opaque session bootstrap and
+revocation, independently authenticated
+Identity/Platform current authority, actual server ingress, restart-safe
+receipt reconciliation (without storing bearer or plaintext payload) and
+explicit connected UI/owned-block writeback remain separate release gates.
+An unknown response lost with a session cannot be resolved by silently
+reissuing a mutation. The source acceptance tests are entirely synthetic
+and must not be described as live connected acceptance.
+The coordinated proposed getSession operation takes an empty object and
+returns exact issuer, presenter, audience, opaque namespaced lowercase
+SHA-256 bindingRef, current scopes and token expiry (not raw Account,
+Person, Space or tenant IDs). Client opens only from authenticated
+bootstrap and rechecks the binding before and after every operation.
+Scope, binding or token-expiry change denies the result and invalidates
+the session. This reference is isolation metadata, never entitlement
+or authority. Server revalidates independent authority and each current
+grant and capacity separately. Actual owned-block update with separately
+reviewed receipt and binding still requires dedicated acceptance.
