@@ -497,3 +497,11 @@ It cannot become a pending mutation, even if no original request was
 ever sent. No actual production archive path, sync, cross-device writer,
 host key custody or automatic retry is implemented. The test writes only
 an encrypted disposable synthetic fixture and restores in a new session.
+A further connected create-note composition requires explicit marked
+selection as a reviewed title (or typed title), a selected current project,
+exact preview/confirmation, and an authoritative create receipt before
+offering a separate local mapping preview. A lost response enters exact
+receipt-only recovery, never duplicate create. Concurrent note edits before
+send block the mutation; edits after confirmed remote commit preserve the
+actual task ID for manual review without overwriting the local note. The
+production command remains unavailable pending verified runtime acceptance.

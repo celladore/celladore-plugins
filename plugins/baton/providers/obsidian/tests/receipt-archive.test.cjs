@@ -33,7 +33,7 @@ test('actual durable isolated file encrypted before dispatch, fresh session rest
   n+=86400000;const expired=await make(()=>n);assert.equal(await new ReceiptArchive(store,expired).restoreForReceiptOnly(pass),false);
   const tampered=JSON.parse(serialized);tampered.ciphertext=(tampered.ciphertext[0]==='0'?'1':'0')+tampered.ciphertext.slice(1);await fs.writeFile(file,JSON.stringify(tampered));
   const denied=await make(()=>n);assert.equal(await new ReceiptArchive(store,denied).restoreForReceiptOnly(pass),false);
- }finally{await fs.rm(dir,{recursive:true,force:true});}
+ }finally{await fs.unlink(file).catch(e=>{if(e.code!=='ENOENT')throw e;});await fs.rmdir(dir);}
 });
 test('prepared recovery with no ever-sent operation cannot submit after restart',async()=>{
  let saved=null,writes=0,reads=0,n=1000;
