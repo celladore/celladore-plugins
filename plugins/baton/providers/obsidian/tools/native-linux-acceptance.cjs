@@ -88,7 +88,7 @@ class Session {
     await this.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point},timeout);
   }
   async key(key,code,modifiers=0){
-    const windowsVirtualKeyCode={KeyA:65,KeyP:80,Escape:27,Comma:188}[code];
+    const windowsVirtualKeyCode={KeyA:65,KeyP:80,Escape:27}[code];
     assert.ok(windowsVirtualKeyCode,'Unsupported native keyboard shortcut');
     await this.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers,windowsVirtualKeyCode});
     await this.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers,windowsVirtualKeyCode});
@@ -120,10 +120,16 @@ function appWindows() {
   catch { return []; }
 }
 async function command(name){
-  await cdp.key('p','KeyP',2);
+  // Open the palette from its visible ribbon control; the Mod hotkeys sent
+  // through DevTools were not acted on by the app on the hosted runners.
+  await cdp.click('.clickable-icon','Open command palette');
   await wait('command palette',()=>cdp.point('.prompt input',null));
   await cdp.field('input',name,'.prompt');
-  await cdp.click('.suggestion-item',name,'.prompt');
+  // A suggestion's text can include its hotkey, so match its title first.
+  const point=await wait('unique visible command '+name,async()=>
+    (await cdp.point('.suggestion-title',name,'.prompt'))??(await cdp.point('.suggestion-item',name,'.prompt')));
+  await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});
+  await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
 }
 async function waitFile(expect) {
   await wait('native editor persisted synthetic note',()=>expect(fs.readFileSync(first,'utf8')),12000);
@@ -238,16 +244,21 @@ async function main(){
       const vaults=Object.values(JSON.parse(registryText).vaults??{});
       return vaults.length===1&&typeof vaults[0].path==='string'&&fs.realpathSync(vaults[0].path)===fs.realpathSync(vault);
     },20000);
-  } catch(error) { console.error('Native vault registry: '+registryText.slice(0,600)); throw error; }
+  } catch(error) {
+    console.error('Native vault registry: '+registryText.slice(0,600));
+    console.error('Native app windows: '+JSON.stringify(appWindows().map(id=>xdoText('getwindowname',id))));
+    try { for(const t of await targets()){ const s=await Session.connect(t); try { console.error('Native page '+t.url+': '+(await s.body()).slice(0,400)); } finally { s.close(); } } } catch(e) { console.error('Native page read failed: '+e.message); }
+    throw error;
+  }
   passed('actual native vault manager registered only the exact synthetic fixture');
   cdp=await wait('synthetic vault file explorer',()=>pageWith(async s=>(await s.body()).includes('Synthetic-note')),35000);
   await reportNativeRendererPhase('synthetic vault');
   await cdp.click('.nav-file-title-content','Synthetic-note');
   // Settings -> community plugins, exactly one built candidate; this is consented
   // only for this fresh fixture. Use the real settings interface, not config edits.
-  // The app's own Open settings hotkey (Ctrl+,): the ribbon/profile gear
-  // is not a unique visible control on a fresh hosted profile.
-  await cdp.key(',','Comma',2);
+  // The profile gear is hidden until hover on a fresh hosted profile; use
+  // the app's own Open settings command from the real command palette.
+  await command('Open settings');
   await cdp.click('.vertical-tab-nav-item','Community plugins');
   await cdp.click('button','Turn on community plugins');
   await wait('local Baton candidate',async()=> (await cdp.body()).includes('Local task-link and draft workbench'));
