@@ -148,7 +148,7 @@ async function main(){
   // the modal returns. Handle the owned foreground dialog concurrently.
   const open=cdp.click('button','Open','body',30000);
   const picker=new Promise((resolve,reject)=>{
-    execFile('pwsh',['-NoLogo','-NoProfile','-NonInteractive','-File',path.join(__dirname,'native-windows-folder-picker.ps1'),'-Vault',vault,'-ExpectedBrowserPid',String(child.pid)],{timeout:25000},(error,stdout,stderr)=>{
+    execFile('powershell.exe',['-NoLogo','-NoProfile','-NonInteractive','-File',path.join(__dirname,'native-windows-folder-picker.ps1'),'-Vault',vault,'-ExpectedBrowserPid',String(child.pid)],{timeout:25000},(error,stdout,stderr)=>{
       if(stdout)console.log(stdout.trim());
       if(error)reject(Error('Owned desktop folder picker failed: '+(stderr||error.message)));
       else resolve();
@@ -162,6 +162,13 @@ async function main(){
   cdp.close();
   cdp=await wait('synthetic vault file explorer',()=>pageWith(async s=>(await s.body()).includes('Synthetic-note')),35000);
   await reportNativeRendererPhase('synthetic vault');
+  await wait('native vault registry contains exactly fixture',()=>{
+    const registry=JSON.parse(fs.readFileSync(path.join(process.env.APPDATA,'obsidian','obsidian.json'),'utf8'));
+    const vaults=Object.values(registry.vaults??{});
+    return vaults.length===1 && typeof vaults[0].path==='string' &&
+      fs.realpathSync(vaults[0].path).toLowerCase()===fs.realpathSync(vault).toLowerCase();
+  });
+  passed('actual native vault manager registered only the exact synthetic fixture');
   await cdp.click('.nav-file-title-content','Synthetic-note');
   // Settings -> community plugins, exactly one built candidate; this is consented
   // only for this fresh fixture. Use the real settings interface, not config edits.
