@@ -226,28 +226,29 @@ export class ConnectedSession {
   pendingReceipts(){return this.current()?[...this.uncertain.keys()]:[];}
   operationId(){return this.ids();}
   cancel(operationId:TaskId){this.pending.delete(operationId);}
-  async confirm(preview:Preview):Promise<ReceiptState|null>{
+  async confirm(preview:Preview,stillApproved:()=>boolean=()=>true):Promise<ReceiptState|null>{
+    const approved=()=>{try{return stillApproved()===true;}catch{return false;}};
     const key=preview?.mutation?.request?.operationId,old=this.pending.get(key);
-    if(!old||this.uncertain.size||this.busy||this.now()>=old.expiresAt||!this.current(capability[old.mutation.kind]))return null;
+    if(!old||!approved()||this.uncertain.size||this.busy||this.now()>=old.expiresAt||!this.current(capability[old.mutation.kind]))return null;
     if(preview.digest!==old.digest||await digest({mutation:preview.mutation,bindingRef:this.connection.bindingRef,expiresAt:preview.expiresAt})!==old.digest)return null;
-    if(this.busy||this.uncertain.size||this.pending.get(key)!==old||this.now()>=old.expiresAt||!this.current(capability[old.mutation.kind]))return null;
+    if(!approved()||this.busy||this.uncertain.size||this.pending.get(key)!==old||this.now()>=old.expiresAt||!this.current(capability[old.mutation.kind]))return null;
     // Reserve before the first asynchronous call. Unknown response never
     // resubmits a mutation; only exact receipt lookup can resolve it.
     this.pending.delete(key);this.used.add(key);
-    return this.run(old.mutation,false,old.expiresAt);
+    return this.run(old.mutation,false,old.expiresAt,approved);
   }
   async reconcile(operationId:TaskId):Promise<ReceiptState|null>{
     const m=this.uncertain.get(operationId);
     return !m||this.busy||!this.current(capability[m.kind])?null:this.run(m,true);
   }
-  private async run(m:Mutation,lookup:boolean,approvalDeadline?:number):Promise<ReceiptState|null>{
+  private async run(m:Mutation,lookup:boolean,approvalDeadline?:number,approved:()=>boolean=()=>false):Promise<ReceiptState|null>{
     const port=this.connection.port,r=m.request,op=r.operationId;
     this.busy=true;
     let dispatched=false;
     try{
       if(!await this.checkCurrent(capability[m.kind]))return null;
       if(!lookup){
-        if(approvalDeadline===undefined||this.now()>=approvalDeadline)return null;
+        if(approvalDeadline===undefined||this.now()>=approvalDeadline||!approved())return null;
         this.uncertain.set(op,m);
       }
       dispatched=true;

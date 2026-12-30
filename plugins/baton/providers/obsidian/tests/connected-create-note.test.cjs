@@ -61,3 +61,14 @@ test('compiled create succeeded after concurrent note edit: confirmed ID visible
  assert.equal(f.editor.writes,0);assert.equal(m.contentEl.find('button','Apply reviewed local link'),undefined);
  m.contentEl.find('button','Preview title-only create').fire();assert.equal(writes,1);m.close();
 });
+test('compiled selected note change during asynchronous bootstrap blocks create immediately before dispatch',async()=>{
+ let loads=0,writes=0,finish;
+ const {f,m,confirm}=await setup({getSession:async()=>{
+   if(++loads===4)await new Promise(resolve=>finish=resolve);return binding;
+ },create:async()=>{writes++;return null;}});
+ // open bootstrap + pre/post project read = three; fourth is confirm preflight.
+ confirm.fire();await wait(()=>finish);
+ f.editor.value+='Concurrent pre-dispatch note edit';finish();
+ await wait(()=>m.contentEl.find('p','Preview expired or current local approval unavailable. Nothing sent.'));
+ assert.equal(writes,0);assert.equal(f.editor.writes,0);m.close();
+});

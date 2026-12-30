@@ -104,7 +104,7 @@ export class ConnectedCreateNoteModal extends Modal {
       }
       button(region,'Confirm reviewed title create',()=>run(async()=>{
         if(this.preview!==p||this.sent||!this.unchanged()||normalizeText(title.value)!==proposed){clear();status.setText('Local note or preview changed; nothing sent.');return;}
-        this.preview=null;const r=await s.confirm(p);if(!active())return;
+        this.preview=null;const r=await s.confirm(p,()=>active()&&!this.sent&&this.unchanged()&&normalizeText(title.value)===proposed);if(!active())return;
         if(!r){clear();status.setText('Preview expired or current local approval unavailable. Nothing sent.');return;}
         this.sent=true;
         if(r.state==='uncertain'){recover(p.mutation.request.operationId);return;}

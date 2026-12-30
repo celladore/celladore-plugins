@@ -71,7 +71,7 @@ export class ConnectedWorkflowModal extends Modal {
       const confirm=this.button(previewRegion,'Confirm this exact remote action',()=>run(async()=>{
         if(this.preview!==p||generation!==formGeneration)return;
         confirm.disabled=true;this.preview=null;
-        const r=await s.confirm(p);
+        const r=await s.confirm(p,()=>active()&&generation===formGeneration);
         if(!active())return;
         if(!r){previewRegion.empty();status.setText('Preview expired or current local approval unavailable. Nothing sent. Review again.');return;}
         if(r.state==='uncertain'){this.uncertain=p.mutation.request.operationId;this.render();return;}
