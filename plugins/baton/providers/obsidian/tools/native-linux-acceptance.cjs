@@ -88,7 +88,7 @@ class Session {
     await this.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point},timeout);
   }
   async key(key,code,modifiers=0){
-    const windowsVirtualKeyCode={KeyA:65,KeyP:80,Escape:27}[code];
+    const windowsVirtualKeyCode={KeyA:65,KeyP:80,Escape:27,Comma:188}[code];
     assert.ok(windowsVirtualKeyCode,'Unsupported native keyboard shortcut');
     await this.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers,windowsVirtualKeyCode});
     await this.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers,windowsVirtualKeyCode});
@@ -229,13 +229,25 @@ async function main(){
   // The old manager target may close as the new vault opens; the following
   // vault renderer and note checks, not this acknowledgement, prove it.
   if(mouseResult.status!=='fulfilled')console.log('Vault manager mouse response ended after native picker: '+mouseResult.reason.message);
-  cdp.close();
+  cdp.close(); cdp=null;
+  const registryFile=path.join(process.env.XDG_CONFIG_HOME,'obsidian','obsidian.json');
+  let registryText='(absent)';
+  try {
+    await wait('native vault registry contains exactly fixture',()=>{
+      registryText=fs.readFileSync(registryFile,'utf8');
+      const vaults=Object.values(JSON.parse(registryText).vaults??{});
+      return vaults.length===1&&typeof vaults[0].path==='string'&&fs.realpathSync(vaults[0].path)===fs.realpathSync(vault);
+    },20000);
+  } catch(error) { console.error('Native vault registry: '+registryText.slice(0,600)); throw error; }
+  passed('actual native vault manager registered only the exact synthetic fixture');
   cdp=await wait('synthetic vault file explorer',()=>pageWith(async s=>(await s.body()).includes('Synthetic-note')),35000);
   await reportNativeRendererPhase('synthetic vault');
   await cdp.click('.nav-file-title-content','Synthetic-note');
   // Settings -> community plugins, exactly one built candidate; this is consented
   // only for this fresh fixture. Use the real settings interface, not config edits.
-  await cdp.click('.clickable-icon','Settings');
+  // The app's own Open settings hotkey (Ctrl+,): the ribbon/profile gear
+  // is not a unique visible control on a fresh hosted profile.
+  await cdp.key(',','Comma',2);
   await cdp.click('.vertical-tab-nav-item','Community plugins');
   await cdp.click('button','Turn on community plugins');
   await wait('local Baton candidate',async()=> (await cdp.body()).includes('Local task-link and draft workbench'));
@@ -293,6 +305,7 @@ async function main(){
 main().catch(async error=>{
   console.error(error.message);
   if(cdp){try{console.error('Synthetic window text:',(await cdp.body()).slice(0,1500));}catch{}}
+  if(cdp){try{console.error('Visible labelled controls:',JSON.stringify(await cdp.evaluate(()=>[...document.querySelectorAll('[aria-label]')].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0;}).map(e=>e.className.split(' ')[0]+':'+e.getAttribute('aria-label')).slice(0,60))));}catch{}}
   process.exitCode=1;
 }).finally(()=>{
   cdp?.close();
