@@ -1,6 +1,6 @@
 {
   "name": "celladore-cognitive-mesh",
-  "version": "0.1.1",
-  "description": "Now: prepare and review bounded Cognitive Mesh Command Nexus run evidence in Gemini CLI.",
+  "version": "0.1.2",
+  "description": "Review bounded Cognitive Mesh governed-run, synthetic selected-memory and offline workflow-preview evidence in Gemini CLI.",
   "contextFileName": "GEMINI.md"
 }
