@@ -1,8 +1,9 @@
 # Baton for Obsidian - local workbench preview
 
-Source-only desktop candidate, version 0.1.0. Obsidian owns knowledge; Baton
-owns execution. This build contains actual local link/draft tooling and an
-explicitly isolated synthetic workflow demo. It is **not connected to Baton**.
+Desktop preview candidate, version 0.1.1. Obsidian owns knowledge; Baton
+owns execution. This build contains actual local link/draft tooling, an
+explicitly isolated synthetic workflow demo, and dormant connected UI and
+transport source. The installed candidate is **not connected to Baton**.
 
 ## What works locally
 
@@ -73,17 +74,22 @@ TypeScript uses pinned official Obsidian API declarations. `dist/package`
 contains exactly main.js, manifest.json, styles.css, README.md, LICENSE,
 NATIVE-ACCEPTANCE.md and SCOPE.md;
 `dist/test` is not a release artifact. Synthetic editor/sidebar tests exercise
-compiled entrypoint. Actual native Obsidian installation is still unverified.
-A dedicated path-filtered CI validates package only; no publish or auto-install.
-See [native fixture acceptance](NATIVE-ACCEPTANCE.md) for fresh disposable
-vault generation and explicit host acceptance; no installed app exercised.
+compiled entrypoint. The baseline source from #25 passed isolated native Obsidian 1.16.2 smoke
+checks on Linux and Windows. That verified fake-vault linking and disconnected
+workbench behavior, not an authorized user connection. This candidate must
+pass its own CI before release. No publish or auto-install. See
+[native fixture acceptance](NATIVE-ACCEPTANCE.md) for evidence and remaining
+checks.
 
 ## Connected contract (not registered, deployed or enabled)
 
 The independently coordinated proposed port in `src/contract.ts` has
 `celladore-baton-obsidian` presenter, exact Celladore Identity issuer, proposed
 `https://app.baton.celladoresystems.com/api/obsidian-sync` resource, S256 PKCE
-and desktop loopback callback. Its implementation always denies while disabled.
+and desktop loopback callback. The installed entrypoint does not construct a connected port; the connected
+commands are unavailable. The staged transport, explicit workflow and
+writeback logic have been exercised with isolated synthetic fixtures, not
+a live account.
 A reviewed independent Identity registration and current verified account,
 Person, personal Space and explicit project grant are required; current Platform
 capacity is separate. Generic API bearer, service key, existing client or cookie
@@ -99,8 +105,7 @@ recipient PATCH. Proposed owner actions require distinct self-claim, decision
 resolve, evidence verify and close scopes, current action-specific revision
 and independent observed digest for evidence. Agent claim, lease, handoff and
 evidence-submission require separately authorized agent identity; the human
-presenter must not execute as an agent. Current demo is synthetic, not an
-implemented remote port.
+presenter must not execute as an agent. Current installed demo is synthetic; the staged remote port is not enabled.
 Actual Identity/Platform/Baton registration, production privacy and grant checks,
 real protected endpoints, native desktop OAuth, connected durable outbox and scoped operation receipts,
 revocation, real Claude/Codex handoff and return remain release gates. No live

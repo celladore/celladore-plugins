@@ -1,4 +1,14 @@
-# Native desktop acceptance (not executed yet)
+# Native desktop acceptance
+
+Baseline smoke: [PR #25](https://github.com/celladore/celladore-plugins/pull/25),
+[Linux CI](https://github.com/celladore/celladore-plugins/actions/runs/52836149476)
+and [Windows CI](https://github.com/celladore/celladore-plugins/actions/runs/52836149477)
+passed six isolated GUI checks each against official Obsidian 1.16.2.
+Coverage: launch, exact synthetic vault, modal keyboard focus and preview/stale
+rejection, persisted selected-note write, disconnected status and local
+workbench. This is baseline evidence, not this candidate's CI result or the
+complete checklist below. No live sign-in, handoff, archive/restart sequence
+or community publication is established by the smoke.
 
 This deliberately does not install in an existing vault, start Obsidian, read
 its configuration or modify any account. Run `npm test` and then
@@ -33,7 +43,7 @@ from existing user settings, defer rather than switch or alter the real vault.
    disposable test directory after checking its resolved root. Do not change
    global Obsidian settings, user vaults or other files.
 
-The automated test verifies fresh fixture isolation and exact artifact inventory,
-not actual native runtime. The hosted CI builds/tests synthetic compiled host.
-Native acceptance and real authorized independent Identity/Baton task and agent
-roundtrip are distinct remaining gates. No community publication or real data.
+Package tests verify fresh fixture isolation and exact artifact inventory.
+The dedicated native smoke workflows exercise the actual app in a disposable
+profile. Wider native acceptance and a real authorized independent
+Identity/Baton task and agent roundtrip are distinct remaining gates. No community publication or real data.

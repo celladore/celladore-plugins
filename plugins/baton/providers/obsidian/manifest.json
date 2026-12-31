@@ -1,7 +1,7 @@
 {
   "id": "celladore-baton",
   "name": "Baton",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.16.0",
   "description": "Local task-link and draft workbench with explicit previews. Connected status and evidence are not yet enabled.",
   "author": "Celladore Systems",

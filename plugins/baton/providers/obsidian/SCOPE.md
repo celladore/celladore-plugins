@@ -1,9 +1,13 @@
 # Baton for Obsidian: product and architecture scope
 
-Status: proposed scope for review; not a connected release or an approved
-authorization contract. The existing local-link candidate in
-[PR #24](https://github.com/celladore/celladore-plugins/pull/24) is the first
-implemented slice. Everything beyond it below is planned.
+Status: not a connected release or an approved authorization contract.
+[PR #24](https://github.com/celladore/celladore-plugins/pull/24) delivered the
+local-link workbench, [PR #26](https://github.com/celladore/celladore-plugins/pull/26)
+staged disabled connected workflow, transport and writeback source, and
+[PR #25](https://github.com/celladore/celladore-plugins/pull/25) added verified
+isolated Linux/Windows native smoke coverage. The scope below preserves the
+planned product boundaries; staged source and smoke tests are not a verified
+live connection or a release.
 
 ## 1. Product thesis and audience
 
@@ -49,9 +53,9 @@ is not a connected MVP.
 
 | Phase | Priority | Actual or planned | Acceptance boundary |
 |---|---|---|---|
-| A. Local bridge | P0 | Implemented richer local source in #24, locally built/typed and synthetic entrypoint tested; real app acceptance pending | Explicit v1/v2 link management, selected context draft preview, session-only index/outbox, isolated synthetic sidebar graph and conflict-aware return; no network; actual test vault desktop acceptance |
-| B. Personal read bridge | P0 | Planned, blocked on verified personal OAuth and scoped API | User signs in through reviewed independent Celladore issuer; choose exact personal Space/project; selected link resolves only with current grant; read-only status and approved evidence reference, clear stale/denied/unknown distinction, manual writeback |
-| C. Controlled execution bridge | P0 for pilot | Planned, blocked on protected create/update/evidence/handoff contracts | Explicit preview/confirmation; title-only create, separately revision-guarded frame, then independently protected actions and one real Claude/Codex handoff with authorized recipient, revocation/collision/replay handling; offline drafts reconcile safely. No team writes |
+| A. Local bridge | P0 | Implemented richer local source in #24, locally built/typed, synthetic entrypoint and baseline isolated real-app smoke tested; broader acceptance pending | Explicit v1/v2 link management, selected context draft preview, session-only index/outbox, isolated synthetic sidebar graph and conflict-aware return; no network; actual test vault desktop acceptance |
+| B. Personal read bridge | P0 | Staged disabled source in #26, blocked on verified live personal OAuth and scoped API | User signs in through reviewed independent Celladore issuer; choose exact personal Space/project; selected link resolves only with current grant; read-only status and approved evidence reference, clear stale/denied/unknown distinction, manual writeback |
+| C. Controlled execution bridge | P0 for pilot | Staged disabled source in #26, blocked on live protected create/update/evidence/handoff acceptance | Explicit preview/confirmation; title-only create, separately revision-guarded frame, then independently protected actions and one real Claude/Codex handoff with authorized recipient, revocation/collision/replay handling; offline drafts reconcile safely. No team writes |
 | D. Knowledge-to-work graph | P1/P2 | Planned after pilot evidence | Local backlink/evidence/decision/dependency views over explicitly enrolled links, non-default opt-in encrypted outbox and reconciliation, additional verified model/providers, optional team/seat admission after independent review, mobile compatibility testing |
 
 P0 is the complete gated MVP, not entire roadmap. Prioritize real Claude
