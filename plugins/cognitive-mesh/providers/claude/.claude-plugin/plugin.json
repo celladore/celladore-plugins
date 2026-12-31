@@ -4,7 +4,7 @@
   "version": "0.1.2",
   "description": "Review bounded governed-run, synthetic selected-memory and offline workflow-preview evidence. No live connection is included.",
   "author": {"name": "Celladore Systems", "url": "https://github.com/celladore"},
-  "homepage": "https://cognitive-mesh.celladoresystems.com",
+  "homepage": "https://celladoresystems.com/products/cognitive-mesh#agent-plugin",
   "repository": "https://github.com/celladore/celladore-plugins",
   "privacyPolicyUrl": "https://celladoresystems.com/plugins/privacy",
   "documentationUrl": "https://github.com/celladore/celladore-plugins/tree/main/plugins/cognitive-mesh/providers/claude#readme",

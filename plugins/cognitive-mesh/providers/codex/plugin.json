@@ -4,7 +4,7 @@
   "version": "0.1.2",
   "description": "Review bounded Cognitive Mesh governed-run, synthetic selected-memory and offline workflow-preview evidence.",
   "author": {"name": "Celladore Systems", "url": "https://github.com/celladore"},
-  "homepage": "https://cognitive-mesh.celladoresystems.com",
+  "homepage": "https://celladoresystems.com/products/cognitive-mesh#agent-plugin",
   "repository": "https://github.com/celladore/celladore-plugins",
   "keywords": ["cognitive-mesh", "governed-ai", "command-nexus", "policy-gates", "run-evidence"],
   "extensions": {
@@ -12,7 +12,7 @@
       "onboardingSkill": "./skills/governed-run/SKILL.md",
       "requires_local_executor": false,
       "interface": {
-        "displayName": "Celladore Cognitive Mesh Agent Governance",
+        "displayName": "Celladore Cognitive Mesh",
         "shortDescription": "Review governed AI runs",
         "longDescription": "Review one bounded governed run and its policy, model, token, and cost evidence, or assess a supplied synthetic selected-memory or offline workflow preview. No automatic Cognitive Mesh connection is included.",
         "privacyPolicyURL": "https://celladoresystems.com/plugins/privacy",
@@ -20,7 +20,7 @@
         "developerName": "Celladore Systems",
         "category": "Developer Tools",
         "capabilities": ["Prepare a bounded review task", "Assess policy and run evidence", "Review synthetic memory evidence", "Review offline workflow previews"],
-        "websiteURL": "https://cognitive-mesh.celladoresystems.com",
+        "websiteURL": "https://celladoresystems.com/products/cognitive-mesh#agent-plugin",
         "supportURL": "https://celladoresystems.com/plugins/support",
         "termsOfServiceURL": "https://celladoresystems.com/plugins/terms",
         "composerIcon": "./icon.png"
