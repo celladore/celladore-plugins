@@ -62,7 +62,7 @@
     },
     {
       "name": "celladore-cognitive-mesh",
-      "description": "Now: prepare and review bounded Cognitive Mesh Command Nexus run evidence in Grok Build.",
+      "description": "Review bounded Cognitive Mesh governed-run, synthetic selected-memory and offline workflow-preview evidence in Grok Build.",
       "category": "developer-tools",
       "source": {
         "type": "local",
