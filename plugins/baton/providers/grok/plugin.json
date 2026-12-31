@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "baton",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Review authorized Baton tasks and evidence-backed handoffs in Grok Build.",
   "author": {
     "name": "Celladore Systems"

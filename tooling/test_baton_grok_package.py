@@ -33,7 +33,7 @@ class BatonGrokPackageTests(unittest.TestCase):
         for field in ("name", "version", "description", "author", "homepage", "repository", "license", "keywords"):
             self.assertEqual(native[field], portable[field], field)
         self.assertEqual(native["license"], "MIT")
-        self.assertEqual(native["version"], "0.2.8")
+        self.assertEqual(native["version"], "0.2.9")
         self.assertEqual(native["logo"], "icon.svg")
         self.assertTrue((GROK / native["logo"]).is_file())
         market = json.loads((ROOT / ".cursor-plugin/marketplace.json").read_text(encoding="utf-8"))
