@@ -18,16 +18,14 @@ class BatonStandaloneSvgTests(unittest.TestCase):
         source = (BATON / "common/assets/icon.svg").read_bytes()
         root = ElementTree.fromstring(source)
         self.assertEqual(root.tag, SVG + "svg")
+        # The same mark as Baton's own app (frontend/public/favicon.svg in celladore/baton).
         expected = {
-            "batonGlow": [
-                ("0%", "#ea580c", None), ("45%", "#f59e0b", None), ("100%", "#fde047", None),
+            "g": [
+                ("0", "#ff8f1f", None), (".28", "#ffbb45", None), (".5", "#ffe9b5", None),
+                (".74", "#7fe0d8", None), ("1", "#27b9cf", None),
             ],
-            "batonFlame": [
-                ("0%", "#f59e0b", None), ("50%", "#fb923c", None), ("100%", "#ef4444", None),
-            ],
-            "tipGlow": [
-                ("0%", "#fef08a", "0.75"), ("40%", "#f59e0b", "0.3"), ("100%", "#f59e0b", "0"),
-            ],
+            "a": [("0", "#ffc65a", None), ("1", "#ff8f1f", None)],
+            "b": [("0", "#7fe8ea", None), ("1", "#1fa9c2", None)],
         }
         for name, stops in expected.items():
             gradient = root.find(f".//*[@id='{name}']")
