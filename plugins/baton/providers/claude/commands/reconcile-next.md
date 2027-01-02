@@ -1,11 +1,11 @@
 ---
-description: Reconcile one Baton ticket and leave a clean handoff, without changing code
+description: Reconcile one Baton ticket and prepare a handoff note, without changing code
 argument-hint: "[ticket-id]"
 ---
 
 # /celladore-baton-taskgraph:reconcile-next — Reconcile one Baton ticket (repository read-only mode)
 
-Use this command to reconcile one Baton ticket and produce a clean handoff state. Repository files remain read-only; authorized Baton ticket-field updates and an agent message are part of this workflow.
+Use this command to reconcile one Baton ticket and produce a handoff note; it does not create a structured handoff record or assign a recipient. Repository files remain read-only; authorized Baton ticket-field updates and an agent message are part of this workflow.
 
 ## Usage
 

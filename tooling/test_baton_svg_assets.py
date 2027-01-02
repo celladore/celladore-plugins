@@ -1,6 +1,6 @@
 """Validate Baton standalone SVG gradient semantics and provider parity.
 
-The Claude directory artifact is deliberately the unchanged PNG, not this SVG.
+The native Claude directory artifact is a PNG raster of the canonical SVG; the historical serving baseline is preserved separately.
 """
 import hashlib
 import json
@@ -40,13 +40,21 @@ class BatonStandaloneSvgTests(unittest.TestCase):
             actual = (BATON / f"providers/{provider}/icon.svg").read_bytes()
             self.assertEqual(actual.replace(b"\r\n", b"\n"), source.replace(b"\r\n", b"\n"), provider)
 
-    def test_claude_directory_keeps_exact_serving_png_and_no_svg(self):
+    def test_claude_directory_candidate_is_pinned_and_no_svg(self):
         config = json.loads((ROOT / "tooling/products.json").read_text(encoding="utf-8"))["products"]["baton"]
-        baseline = config["claudeDirectoryAssetBaseline"]["sha256"]
+        baseline = config["claudeDirectoryAssetBaseline"]
+        candidate = config["claudeDirectoryAssetCandidate"]
         claude = BATON / "providers/claude"
-        self.assertEqual(set(baseline), {".claude-plugin/icon.png"})
-        self.assertEqual(hashlib.sha256((claude / ".claude-plugin/icon.png").read_bytes()).hexdigest(),
-                         baseline[".claude-plugin/icon.png"])
+        manifest = json.loads((claude / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(baseline["servingCommit"], "cc4c803b1571beef8353d0d938fafcaf1b1e211a")
+        self.assertEqual(manifest["version"], candidate["version"])
+        self.assertEqual(set(candidate["sha256"]), {".claude-plugin/icon.png"})
+        self.assertNotEqual(baseline["sha256"], candidate["sha256"])
+        png = (claude / ".claude-plugin/icon.png").read_bytes()
+        self.assertEqual(png, (BATON / "common/assets/icon.png").read_bytes())
+        self.assertEqual(hashlib.sha256(png).hexdigest(), candidate["sha256"][".claude-plugin/icon.png"])
+        svg = (BATON / "common/assets/icon.svg").read_bytes().replace(b"\r\n", b"\n")
+        self.assertEqual(hashlib.sha256(svg).hexdigest(), candidate["sourceSvgSha256"])
         self.assertEqual(list(claude.rglob("*.svg")), [])
 
 

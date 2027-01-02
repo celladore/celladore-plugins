@@ -180,18 +180,26 @@ def validate_product(product: str, settings: dict, errors: list[str]):
     extra_images = [p for p in claude.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES and p != icon]
     if extra_images:
         errors.append(f"{product}: unexpected Claude images/fonts: {extra_images}")
-    # A directory-update candidate must preserve every image/font from the
-    # exact currently serving package until a separately reviewed asset change.
+    # Preserve the historic serving asset baseline. A separately reviewed,
+    # version-pinned candidate may designate the exact replacement PNG; this
+    # does not assert that the candidate is already serving in the directory.
     if baseline := settings.get("claudeDirectoryAssetBaseline"):
         actual_assets = {
             p.relative_to(claude).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in claude.rglob("*")
             if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
         }
-        if actual_assets != baseline["sha256"]:
+        asset_candidate = settings.get("claudeDirectoryAssetCandidate")
+        expected = baseline["sha256"]
+        if asset_candidate and manifest["version"] == asset_candidate["version"]:
+            source_svg = (base / "common/assets/icon.svg").read_bytes().replace(b"\r\n", b"\n")
+            if hashlib.sha256(source_svg).hexdigest() != asset_candidate["sourceSvgSha256"]:
+                errors.append(f"{product}: candidate mark source changed; review required")
+            expected = asset_candidate["sha256"]
+        if actual_assets != expected:
             errors.append(
-                f"{product}: Claude directory asset set differs from serving "
-                f"commit {baseline['servingCommit']}"
+                f"{product}: Claude directory asset set differs from the "
+                f"reviewed serving baseline or exact version-pinned candidate"
             )
     if settings["claudeSkills"] == "local" and not list((claude / "skills").glob("*/SKILL.md")):
         errors.append(f"{product}: local Claude skills are missing")

@@ -1,13 +1,13 @@
 # Celladore Baton Task Graph for Claude
 
-Baton is Celladore's shared task graph for people and external AI agents. The Claude Code package provides a hosted MCP connection and task workflows. With an authorized Baton workspace and the required current grants, you can find tasks, record progress and evidence, and hand work off from your conversation. Installing the package does not create an account, workspace, grant or subscription.
+Baton is Celladore's shared task graph for people and external AI agents. The Claude Code package provides a hosted MCP connection and task workflows. With an authorized Baton workspace and current project grants, you can find tasks, record progress and evidence, and prepare handoff notes from your conversation. A structured recipient handoff is a separate Baton workflow and is not exposed by this native OAuth package. Installing the package does not create an account, workspace, grant or subscription.
 
 ## What's included
 
 - **Baton MCP server:** the hosted server at https://mcp.baton.celladoresystems.com/mcp
 - **baton-workflow skill:** guides you to record work and evidence before claiming completion
 - **baton-setup skill:** checks the connection and helps you sign in
-- **Commands:** `/celladore-baton-taskgraph:next` finds a startable task without claiming it; `/celladore-baton-taskgraph:reconcile-next` reviews one task and records a handoff only when authorized write tools are available, without changing repository code
+- **Commands:** `/celladore-baton-taskgraph:next` finds a startable task without claiming it; `/celladore-baton-taskgraph:reconcile-next` reviews one task and records an authorized handoff note (not a structured handoff), without changing repository code
 
 ## Install
 
@@ -30,9 +30,9 @@ Reload plugins or start a new session, then open `/mcp` and select the Baton con
 
 Access to hosted Baton is by invitation and requires a verified sign-in and active Baton grants. Complete the OAuth sign-in in your browser yourself. The native package uses the public `celladore-claude-code` client, S256 PKCE, and loopback callback port 32403; it contains no client secret or shared agent key.
 
-The MCP server's protected-resource metadata determines the active Identity issuer. The existing connection currently advertises `https://identity.mystira.app/`; migration to independent Celladore Identity is not yet verified. Do not replace that issuer or use the hosted claude.ai client's credentials as a workaround. The native Claude Code package's configured read/create/write scope request is a ceiling, not a grant. Public discovery may intentionally expose read only; the server checks your identity, local membership and applicable permissions on every task operation.
+The MCP server's protected-resource metadata determines the active Identity issuer. The existing connection currently advertises `https://identity.mystira.app/`; migration to independent Celladore Identity is not yet verified. Do not replace that issuer or use the hosted claude.ai client's credentials as a workaround. The native Claude Code package's configured read/create/write scope request is a ceiling, not a grant. Public protected-resource discovery intentionally advertises read only; this does not prove that a signed-in native Claude Code session is read-only. After sign-in, the actual granted scopes, discovered tools and current project permissions determine what you can do. The server checks your identity, membership and applicable permissions on each task operation.
 
-For the first connection, verify that the MCP server is authenticated as your own user and use a read-only task lookup for a project you are authorized to see. If the server exposes only read operations or a sign-in fails, report the actual blocker and do not claim any write occurred. Never paste a password, token, static agent key or authorization code into chat.
+For the first connection, verify that the MCP server is authenticated as your own user and use a read-only task lookup for a project you are authorized to see. If you need write access, confirm the actual native OAuth connection and discovered capabilities; ask the project owner about your grant if an operation is denied. A pre-existing service-key connection, a successful installation, and public metadata do not establish OAuth write access. Do not create or modify a task merely to test access without the user requesting a bounded test. If the server exposes only read operations or a sign-in fails, report the actual blocker and do not claim any write occurred. Never paste a password, token, static agent key or authorization code into chat.
 
 The Code package and marketplace install are distinct from connected workspace acceptance. Hosted claude.ai uses a separate presenter and member-write activation; Codex, Grok and Gemini have their own presenter and release requirements.
 
@@ -54,14 +54,15 @@ Use the actual discovered catalog and current project grant. Listing a write too
 
 The plugin talks to the Baton MCP server above and uses the Identity issuer advertised by that server for sign-in. It runs no local code and keeps no data of its own on your device.
 
-What Claude sends to Baton:
+What Claude sends to Baton when you use the connected tools:
 
 - **Searches:** the project, repository, feature or bug names used to find existing tasks
 - **Task changes:** the titles, descriptions, checklist ticks and column moves you make
 - **Progress notes:** findings, decisions, blockers, changed files, pull request links and verification results logged against a task
+- **Connection and access:** OAuth access credentials are used by the host to authenticate requests; account and project identifiers, task operations and their results are processed by Baton. Do not include passwords, keys, tokens, or unrelated sensitive material in task notes or evidence.
 
 Baton stores these tasks and notes on its server. Claude reads tasks, checklists and earlier notes back from Baton when it needs them. Claude Code also saves tool calls and their results, including Baton data, in its local session logs under `~/.claude/projects/`.
 
 [Privacy](https://celladoresystems.com/plugins/privacy) · [Support](https://celladoresystems.com/plugins/support) · [Terms](https://celladoresystems.com/plugins/terms)
 
-The [LICENSE](LICENSE) governs this plugin.
+The [LICENSE](LICENSE) governs this plugin. The custom-marketplace version and the version approved by Anthropic may differ; check the installed version before reporting connection or capability evidence.

@@ -9,7 +9,7 @@
     {
       "name": "celladore-baton-taskgraph",
       "source": "./plugins/baton/providers/claude",
-      "description": "Connect Claude Code to invite-only Baton workspaces and use evidence-backed task workflows where your current grants permit.",
+      "description": "Find tasks, coordinate work, and record progress and evidence in authorized Baton workspaces from Claude Code.",
       "category": "productivity",
       "tags": [
         "baton",
