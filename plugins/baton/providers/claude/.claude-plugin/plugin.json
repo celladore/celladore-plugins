@@ -1,8 +1,8 @@
 {
   "name": "celladore-baton-taskgraph",
   "displayName": "Celladore Baton Task Graph",
-  "version": "0.2.9",
-  "description": "Connect Claude Code to invite-only Baton workspaces and use evidence-backed task workflows where your current grants permit.",
+  "version": "0.2.10",
+  "description": "Find tasks, coordinate work, and record progress and evidence in authorized Baton workspaces from Claude Code.",
   "author": {
     "name": "Celladore Systems",
     "url": "https://github.com/celladore"

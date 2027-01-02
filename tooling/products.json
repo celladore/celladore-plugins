@@ -11,6 +11,13 @@
           ".claude-plugin/icon.png": "36e5fd07782009bb4d6b0207350d46718dcb3ff0f91f172c9ed8d748381cb61d"
         }
       },
+      "claudeDirectoryAssetCandidate": {
+        "version": "0.2.10",
+        "sourceSvgSha256": "0287c0d8bf9638083055e15570fe56f5dd654ce419614e97be2b344e04458719",
+        "sha256": {
+          ".claude-plugin/icon.png": "e2447591abc2554eaab0a4622acda4f4a2ad3b35f6a7bf027b43001cc559f00a"
+        }
+      },
       "category": "Productivity"
     },
     "sluice": {

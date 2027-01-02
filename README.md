@@ -156,10 +156,12 @@ directory approval, product sign-in, or entitlement. See the Baton preview
 matrix above for the currently published source and connection boundaries.
 
 The Baton standalone SVGs shared with Codex, Grok and Gemini use native SVG
-gradient attributes. They are outside the Claude directory package, whose sole
-image remains its byte-identical serving PNG. Correct standalone rendering
-and local package validation do not establish host-specific distribution,
-sign-in, entitlement, or official directory approval.
+gradient attributes. The pending 0.2.10 candidate rasterizes the same mark as a
+512 px PNG for Claude and the generated portable assets; the historical serving
+0.2.7 PNG remains pinned separately in tooling/products.json. The 0.2.10 source
+candidate does not replace the published 0.2.9 preview downloads or the serving
+Claude directory version. Correct rendering and local validation do not establish
+host-specific distribution, sign-in, entitlement, or directory approval.
 
 Only `plugins/baton/providers/grok/` has an MIT software license, including
 its local generated copies. This does not relicense the root, common source,

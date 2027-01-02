@@ -104,7 +104,7 @@ def checked_documents():
     for case in review["test_cases"]["positive"]:
         if not set(case["tools_triggered"].split(", ")) <= READ_TOOLS:
             raise ValueError("Claimed an unavailable hosted tool")
-    if plugin["version"] != "0.2.9":
+    if plugin["version"] != "0.2.10":
         raise ValueError("Review candidate version changed; update deliberately")
 
     # Explicit compatibility transform: root metadata and interface, native
